@@ -46,8 +46,8 @@ flutter build web --release --base-href /gallery/
 将 `build/web/` 下的全部文件（包括 `index.html`、`flutter_bootstrap.js`、`main.dart.js`、`assets/`、`canvaskit/`、`icons/` 等）复制到 Nginx 的 `/gallery/` 目录。例如站点根为 `C:\nginx\html`：
 
 ```powershell
-# 先删除旧的 C:\nginx\html\gallery，避免残留部署模板
-Copy-Item -Recurse -Force build\web C:\nginx\html\gallery
+# 将 build\web 的内容覆盖到已有的 /gallery 目录（不会多套一层 web 目录）
+Copy-Item -Path build\web\* -Destination C:\nginx\html\gallery -Recurse -Force
 ```
 
 Nginx 示例：
