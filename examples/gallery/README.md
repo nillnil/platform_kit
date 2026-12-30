@@ -33,6 +33,33 @@ flutter build web --release
 - `PLATFORM_KIT_USE_HOST=true`：保留 `MaterialApp`，在 `builder` 中通过 `PlatformHost` 接入；默认使用 `PlatformApp`。
 - `web/` 是 Flutter 生成的 Web 平台脚手架；构建与测试时无需改动。
 
+## 部署到 Nginx
+
+`web/` 只是构建模板，不能直接放到 Nginx；它不包含 `flutter_bootstrap.js`、`main.dart.js`、`assets/` 等编译产物。请先执行 `flutter build web --release`，然后复制整个 `build/web/` 目录的内容到站点目录。
+
+如果 Gallery 挂在子路径（例如 `https://example.com/gallery/`），必须把 `--base-href` 设置为该子路径，并保留首尾斜杠：
+
+```powershell
+flutter build web --release --base-href /gallery/
+```
+
+将 `build/web/` 下的全部文件（包括 `index.html`、`flutter_bootstrap.js`、`main.dart.js`、`assets/`、`canvaskit/`、`icons/` 等）复制到 Nginx 的 `/gallery/` 目录。例如站点根为 `C:\nginx\html`：
+
+```powershell
+# 先删除旧的 C:\nginx\html\gallery，避免残留部署模板
+Copy-Item -Recurse -Force build\web C:\nginx\html\gallery
+```
+
+Nginx 示例：
+
+```nginx
+location /gallery/ {
+    try_files $uri $uri/ /gallery/index.html;
+}
+```
+
+浏览器可能缓存旧页面或 Service Worker；替换文件后执行一次强制刷新（Ctrl+F5）再验证。若部署在域名根路径 `/`，使用默认命令 `flutter build web --release` 即可，不需要 `--base-href`。
+
 ## 测试
 
 Widget 测试位于 `test/gallery_test.dart`：

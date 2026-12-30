@@ -44,6 +44,7 @@ flutter build web --release
 - `PLATFORM_KIT_PREVIEW=cupertino` 或 `material`：在任意宿主上强制预览对应 kit。
 - `PLATFORM_KIT_USE_HOST=true`：改用 `MaterialApp` + `PlatformHost` 的嵌入方式；默认使用 `PlatformApp`。
 - Gallery 覆盖 6 个语义控件、2 个弹层、Host/App 双入口、原生详情路由与输入状态保留。
+- 部署到 Nginx 时要复制 `examples/gallery/build/web/`（不是 `web/`）；若挂在 `/gallery/` 子路径，使用 `flutter build web --release --base-href /gallery/`，详见 [Gallery README](examples/gallery/README.md)。
 
 ## 文档
 

@@ -39,6 +39,7 @@ flutter build web --release
 
 - 默认以 `PlatformApp` 启动 Gallery；`PLATFORM_KIT_USE_HOST=true` 改用 `MaterialApp` + `PlatformHost`。
 - `PLATFORM_KIT_PREVIEW=material` 或 `cupertino` 强制选择对应 kit。
+- 部署时复制 `build/web/` 而不是 `web/`；子路径 `/gallery/` 需用 `flutter build web --release --base-href /gallery/` 构建。
 - 完整校验命令见[快速开始](guide/quickstart.md)与[仓库根 README](../README.md)。
 
 ## 四个包
