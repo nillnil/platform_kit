@@ -1,0 +1,13 @@
+name: platform_kit_workspace
+publish_to: none
+
+environment:
+  sdk: ^3.9.0
+
+workspace:
+  - packages/platform_kit_core
+  - packages/platform_kit_material
+  - packages/platform_kit_cupertino
+  - packages/platform_kit
+  - examples/gallery
+  - tool/contract_suite

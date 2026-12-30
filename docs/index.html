@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="PlatformKit：给 Flutter 应用的一套跨平台语义组件层设计文档。" />
+  <title>PlatformKit · 跨平台语义组件层</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/docsify@4/lib/themes/vue.css" />
+  <style>
+    :root {
+      --theme-color: #2257d6;
+      --base-color: #1f2937;
+      --sidebar-width: 270px;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    .sidebar {
+      background: #f7f9fc;
+      color: #334155;
+    }
+    .sidebar h1 {
+      color: #0f172a;
+    }
+    .sidebar a {
+      color: #475569;
+    }
+    .sidebar a.active {
+      color: var(--theme-color);
+      font-weight: 600;
+    }
+    .markdown-section {
+      max-width: 940px;
+      padding: 28px 36px 80px;
+    }
+    .markdown-section h1, .markdown-section h2, .markdown-section h3 {
+      color: #0f172a;
+    }
+    .markdown-section h2 {
+      border-bottom: 1px solid #e7ebf3;
+      padding-bottom: .3em;
+    }
+    .markdown-section code {
+      background: #f1f5fb;
+      color: #173b8f;
+      border-radius: 4px;
+    }
+    .markdown-section pre > code {
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 8px;
+    }
+    .markdown-section blockquote {
+      border-left: 4px solid var(--theme-color);
+      background: #f4f7ff;
+      padding: 10px 16px;
+      color: #334155;
+    }
+    .markdown-section table {
+      display: table;
+      width: 100%;
+    }
+    .markdown-section th {
+      background: #eef3fb;
+    }
+    @media (max-width: 768px) {
+      .markdown-section {
+        padding: 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">加载中…</div>
+  <script>
+    window.$docsify = {
+      name: 'PlatformKit',
+      homepage: 'README.md',
+      loadSidebar: true,
+      loadNavbar: true,
+      subMaxLevel: 1,
+      maxLevel: 3,
+      auto2top: true,
+      alias: {
+        '/.*/_sidebar.md': '/_sidebar.md',
+        '/.*/_navbar.md': '/_navbar.md'
+      },
+      search: {
+        maxAge: 86400000,
+        paths: 'auto',
+        placeholder: '搜索文档',
+        noData: '没有找到结果',
+      }
+    };
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/docsify@4"></script>
+  <script src="https://cdn.jsdelivr.net/npm/docsify@4/lib/plugins/search.min.js"></script>
+</body>
+</html>

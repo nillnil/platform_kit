@@ -1,0 +1,22 @@
+name: platform_kit_contract_suite
+description: Cross-kit contract tests for PlatformKit's semantic components.
+publish_to: none
+version: 0.1.0
+
+environment:
+  sdk: ^3.9.0
+  flutter: ">=3.35.0"
+
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter
+  platform_kit: ^0.1.0
+  platform_kit_core: ^0.1.0
+  platform_kit_cupertino: ^0.1.0
+  platform_kit_material: ^0.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter

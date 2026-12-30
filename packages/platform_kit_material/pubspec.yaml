@@ -1,0 +1,20 @@
+name: platform_kit_material
+description: Material Design implementation kit and native app shell for the PlatformKit UI suite.
+version: 0.1.0
+repository: https://github.com/nillnil/platform_kit
+issue_tracker: https://github.com/nillnil/platform_kit/issues
+
+environment:
+  sdk: ^3.9.0
+  flutter: ">=3.35.0"
+
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter
+  platform_kit_core: ^0.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter

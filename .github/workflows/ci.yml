@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  PUB_HOSTED_URL: https://pub-web.flutter-io.cn/
+  FLUTTER_STORAGE_BASE_URL: https://storage.flutter-io.cn
+
+jobs:
+  verify:
+    name: Verify workspace
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Resolve workspace dependencies
+        run: flutter pub get
+
+      - name: Verify format, analysis, docs, export surface, tests, and gallery build
+        run: dart tool/verify.dart
+
+      - name: Check package publication payloads
+        shell: bash
+        run: |
+          for package in platform_kit_core platform_kit_material platform_kit_cupertino platform_kit; do
+            echo "::group::dart pub publish --dry-run ($package)"
+            (cd "packages/$package" && dart pub publish --dry-run)
+            echo "::endgroup::"
+          done

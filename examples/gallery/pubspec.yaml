@@ -1,0 +1,19 @@
+name: platform_kit_gallery
+description: Interactive gallery for PlatformKit's first-party kits.
+publish_to: none
+version: 0.1.0
+
+environment:
+  sdk: ^3.9.0
+  flutter: ">=3.35.0"
+
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter
+  platform_kit: ^0.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
