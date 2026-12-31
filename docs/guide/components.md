@@ -78,7 +78,7 @@ PlatformButton(
 
 完整 Options 类在每个适配包导出：`MaterialButtonOptions`、`MaterialIconButtonOptions`、`MaterialTextFieldOptions`、`MaterialSwitchOptions`、`MaterialSliderOptions`、`MaterialCheckboxOptions`、`MaterialActivityIndicatorOptions`、`MaterialAppBarOptions`、`MaterialDialogOptions<T>`、`MaterialActionSheetOptions<T>`，以及对应的 `Cupertino*Options`。每个 Options 类都继承对应的 core 基类，`transform` 的类型就是该组件的 Spec 类型。
 
-需要**全局**统一替换某个能力时，不是给每个调用点传 `overrides`，而是组装自定义 `PlatformKit`，见[自定义与第三方 Kit](extending.md)。
+需要**全局**统一替换某个能力时，继承 `MaterialKit` 或 `CupertinoKit` 并覆写对应的能力 getter，见[自定义与第三方 Kit](extending.md)。
 
 ## 控件
 
@@ -328,7 +328,7 @@ class PlatformAppBar extends StatelessWidget
 
 ```dart
 final bool isCupertino =
-    PlatformKitScope.of(context).id == PlatformKitId.cupertino;
+    PlatformKitScope.of(context).id == PlatformKitIds.cupertino;
 
 final Widget page = isCupertino
     ? CupertinoPageScaffold(
@@ -344,7 +344,7 @@ final Widget page = isCupertino
       );
 ```
 
-这类骨架分支建议收敛在少数页面壳组件中；业务页面其余部分继续使用统一的语义组件。使用原生 `Scaffold` 或 `CupertinoPageScaffold` 时，在文件中正常导入 `package:flutter/material.dart` 或 `package:flutter/cupertino.dart`。
+这类骨架分支建议收敛在少数页面壳组件中；业务页面其余部分继续使用统一的语义组件。使用原生 `Scaffold` 或 `CupertinoPageScaffold` 时，分别导入 `package:material_ui/material_ui.dart` 或 `package:cupertino_ui/cupertino_ui.dart`；在独立应用中直接 import 这些原生库时，需要把 `material_ui` / `cupertino_ui` 加入应用依赖，见[环境与原生 UI 包](packages.md#环境与原生-ui-包)。
 
 ## 两个弹层函数
 

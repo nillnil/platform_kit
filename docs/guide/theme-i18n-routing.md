@@ -4,17 +4,17 @@
 
 ## 一句话总结
 
-PlatformKit **不做统一的主题系统**。主题由原生壳和原生主题选项负责；本地化在 `PlatformHost` 模式下由宿主官方 App 负责，在 `PlatformApp` 模式下由当前 kit 的原生壳处理；路由交给原生 Navigator / Router。core 不定义自己的颜色、文字样式、`ThemeData` 或 `CupertinoThemeData`。
+主题使用各原生套件的主题类型：`ThemeData` 给 Material，`CupertinoThemeData` 给 Cupertino，第三方套件使用自己的主题 Provider。`PlatformHost` 模式由宿主官方 App 管理主题；`PlatformApp` 模式通过 `themeMode` 和各 kit 的主题参数配置主题，由 kit 的原生壳应用。本地化与路由同样交给原生 App / Navigator / Router。
 
 ## 主题
 
-### 为什么没有 `PlatformThemeData`
+### 使用原生主题类型
 
-Material 有 `ThemeData` / `ColorScheme`，Cupertino 有 `CupertinoThemeData`，第三方套件（例如 `harmony_ui`）又有自己的主题 Provider。用一套自定义 token 去覆盖它们，既难以保持原生完整外观，也要持续跟随每个原生套件更新。PlatformKit 的取舍是：
+PlatformKit 不定义统一的 `PlatformThemeData` 或颜色 token。Material 使用 `ThemeData` / `ColorScheme`，Cupertino 使用 `CupertinoThemeData`，第三方套件（例如 `harmony_ui`）使用自己的主题 Provider。约定如下：
 
-- core 不定义主题类型，不读取也不改写宿主主题；
-- 语义组件读取当前所在原生环境已有的主题与系统设置；
-- 第三方主题 Provider 由第三方 kit 的原生壳或 Host Wrapper 负责接入。
+- core 只传递 `themeMode`，不定义 `ThemeData` 或 `CupertinoThemeData`；
+- 语义组件读取当前原生环境的主题与系统设置；
+- 第一方 kit 接受各自的原生主题对象，第三方主题 Provider 由第三方 kit 的原生壳或 Host Wrapper 接入。
 
 ### `PlatformHost` 模式：宿主完全拥有主题
 
@@ -24,19 +24,57 @@ Material 有 `ThemeData` / `ColorScheme`，Cupertino 有 `CupertinoThemeData`，
 - `CupertinoKit` 的控件读取 Cupertino 主题。`MaterialApp` 本身为 Cupertino 控件提供必要的主题与本地化基础环境，其 Cupertino 主题由 `Theme.of(context)` 派生；可以在 `ThemeData.cupertinoOverrideTheme` 里覆盖 Cupertino 颜色等细节。
 - 如果某个第三方 kit 的控件需要自己的原生 Provider（例如 `harmony_ui` 的 `OhosTheme`），该 kit 实现 `PlatformHostWrapper`，由 `PlatformHost` 在路由子树外调用 `wrapHost`。这只影响该 kit，不改变其他 kit 或 core。
 
-## 亮暗模式
+### 亮暗模式
 
-在 Host 模式下，亮暗选择由宿主负责（`themeMode`、`ThemeData.brightness` 等）；语义组件使用宿主与原生控件决定的外观。第三方 Provider 需要跟随亮暗时，由它的 `wrapHost` / 原生壳从上下文读取（例如 `MediaQuery.platformBrightnessOf(context)` 或宿主主题），实现方负责与宿主模式对齐。core 不提供全局或语义层的 `brightness` 配置。
+- Host 模式：由宿主官方 App 的 `themeMode`、`ThemeData.brightness` 等控制。
+- App 模式：`PlatformApp` / `PlatformApp.router` 的 `themeMode` 接受 `PlatformThemeMode.system`（默认）、`PlatformThemeMode.light`、`PlatformThemeMode.dark`，并写入 `PlatformAppSpec.themeMode` 交给当前 kit 的 `PlatformAppShell`。
+- `MaterialAppShell` 将 `PlatformThemeMode` 映射为 Flutter 的 `ThemeMode`，配合 `theme` / `darkTheme` 生效；`CupertinoAppShell` 将 `theme` 传给 `CupertinoApp`，亮暗跟随系统与 Cupertino 原生行为。
+- 第三方 Provider 需要跟随亮暗时，由 `wrapHost` / 原生壳从上下文读取（例如 `MediaQuery.platformBrightnessOf(context)` 或宿主主题）。
 
-## `PlatformApp` 模式：主题由 kit 的原生壳负责
+### `PlatformApp` 模式：通过 kit 配置主题
 
-`PlatformApp` 的共享参数中**没有** `theme`、`darkTheme` 或 `themeMode`。原因是 Material 与 Cupertino 的主题对象类型、层级和语义不同，强行用同一个参数接收会回到“自造统一主题”或“镜像所有原生参数”的老问题。
+`PlatformApp` 本身只接收跨套件通用的 `themeMode`。具体主题在构造 kit 时传入：
 
-当前约定是：
+- `MaterialKit(theme: ..., darkTheme: ...)` 接收 `ThemeData?`，由 `MaterialAppShell` 传给 `MaterialApp.theme` 与 `MaterialApp.darkTheme`；
+- `CupertinoKit(theme: ...)` 接收 `CupertinoThemeData?`，由 `CupertinoAppShell` 传给 `CupertinoApp.theme`；
+- 第三方 kit 在自身构造函数中接收自己的主题对象，并在 `PlatformAppShell.buildApp` 中应用；需要 Provider 时用它包住原生应用内容。
 
-- `PlatformApp` 交给 kit 的 `PlatformAppShell` 创建原生壳时，使用该壳的原生默认主题与原生能力；
-- 第三方 kit 若需要自己的主题 Provider，可在它的 `PlatformAppShell.buildApp` 实现里安装（例如用 `OhosTheme` 包住原生应用内容）；
-- **应用级主题选项当前未提供**：`PlatformApp` 使用对应原生壳的默认主题，不能向 Material 壳传 `ThemeData` 或向 Cupertino 壳传 `CupertinoThemeData`。需要自定义应用级主题时，使用 `PlatformHost` 模式，由宿主官方 App 管理主题。
+示例：
+
+```dart
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:platform_kit/platform_kit.dart';
+
+final material = MaterialKit(
+  theme: ThemeData.light(useMaterial3: true),
+  darkTheme: ThemeData.dark(useMaterial3: true),
+);
+final cupertino = CupertinoKit(
+  theme: const CupertinoThemeData(brightness: Brightness.light),
+);
+
+PlatformApp(
+  kits: [material, cupertino],
+  themeMode: PlatformThemeMode.dark,
+  home: const HomePage(),
+);
+```
+
+`theme` 与 `darkTheme` 都传 `null` 时使用对应原生壳的默认主题；只传其中一个时，另一侧同样使用原生默认值。
+
+示例使用 `material_ui` 与 `cupertino_ui` 中的原生主题类型；独立应用直接 import 它们时，需要把对应包加入依赖，见[环境与原生 UI 包](packages.md#环境与原生-ui-包)。
+
+继承第一方 kit 时可以通过 `super.theme`、`super.darkTheme` 保留主题参数：
+
+```dart
+final class CompanyMaterialKit extends MaterialKit {
+  const CompanyMaterialKit({super.theme, super.darkTheme});
+
+  @override
+  PlatformButtonBuilder get buttonBuilder => const CompanyButtonBuilder();
+}
+```
 
 ## 本地化（i18n）
 
@@ -54,10 +92,10 @@ Material 有 `ThemeData` / `ColorScheme`，Cupertino 有 `CupertinoThemeData`，
 - `localeListResolutionCallback`
 - `localeResolutionCallback`
 
-这些值通过 `PlatformAppSpec` 传给 kit 的原生壳。当前实现把应用传入的 `localizationsDelegates`、`supportedLocales` 与 locale 回调原样传给原生 `MaterialApp` / `CupertinoApp`，不做额外的合并或去重；传入 `null` 时使用原生 App 的默认 delegates。需要显式支持多语言时，应用负责在列表中包含所需的全部 delegates，写法和普通 Flutter 应用一致：
+这些值通过 `PlatformAppSpec` 传给 kit 的原生壳。应用传入的 `localizationsDelegates`、`supportedLocales` 与 locale 回调会原样传给原生 `MaterialApp` / `CupertinoApp`，不做额外的合并或去重；传入 `null` 时使用原生 App 的默认 delegates。需要显式支持多语言时，在列表中包含所需的全部 delegates：
 
 ```dart
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:platform_kit/platform_kit.dart';
 
@@ -107,15 +145,15 @@ PlatformApp.router(
 
 | 关注点 | `PlatformHost` 模式 | `PlatformApp` 模式 | core 是否定义类型 |
 |---|---|---|---|
-| 颜色、字体、形状、亮暗 | 宿主官方 App / `ThemeData` / `CupertinoThemeData` | kit 的原生壳与原生默认主题；不支持应用级主题参数 | 否 |
+| 颜色、字体、形状、亮暗 | 宿主官方 App / `ThemeData` / `CupertinoThemeData` | `themeMode` 交给壳；`MaterialKit` 接受 `theme` / `darkTheme`，`CupertinoKit` 接受 `theme` | 仅通用 `PlatformThemeMode` |
 | 第三方主题 Provider | 第三方 kit 的 `PlatformHostWrapper` | 第三方 kit 的 `PlatformAppShell` | 否 |
 | 本地化 delegate 与 locale | 宿主官方 App | `PlatformAppSpec` 传给壳，壳按原生应用处理 | 只传递 Flutter 已有类型 |
 | 路由与页面转场 | 宿主自己的路由配置 | 壳创建的原生 `MaterialApp` / `CupertinoApp` 路由 | 否 |
 | Navigator / Router 实例 | 宿主 | 壳创建后通过共享参数配置 | 否 |
 
-## 当前边界
+## 使用约定
 
-- `PlatformApp` 不使用 unified token，也不提供应用级主题参数；需要 `ThemeData` 与 `ThemeMode` 时使用 Host 模式。
+- `PlatformApp` 不使用统一 token；主题对象通过 `MaterialKit` / `CupertinoKit` 或自定义 kit 传入。
 - 第三方 kit 的主题 Provider 需要在 `PlatformAppShell` 或 `PlatformHostWrapper` 中自行安装，并自行跟随宿主亮暗模式。
 - 本地化 delegates 原样传递，不合并、不去重；应用需要显式提供所有所需 delegates。
 

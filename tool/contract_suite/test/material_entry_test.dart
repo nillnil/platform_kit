@@ -9,7 +9,7 @@ void main() {
     expect(showPlatformDialog, isNotNull);
 
     const MaterialKit kit = MaterialKit();
-    expect(kit.id, PlatformKitId.material);
+    expect(kit.id, PlatformKitIds.material);
     expect(kit.capability<PlatformAppShell>(), isA<MaterialAppShell>());
     expect(
       kit.capability<PlatformButtonBuilder>(),

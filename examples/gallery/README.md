@@ -30,7 +30,7 @@ flutter run -d chrome --dart-define=PLATFORM_KIT_USE_HOST=true
 flutter build web --release
 ```
 
-- 不传参数时，Gallery 按当前平台预设选择 kit（Web 跟随浏览器宿主系统）。
+- 不传参数时，Gallery 按各 kit 的 `supports()` 匹配当前平台（Web 跟随浏览器宿主系统）。
 - `PLATFORM_KIT_PREVIEW=material` 或 `cupertino`：强制预览对应 kit，便于在同一个设备上比较两种形态。
 - `PLATFORM_KIT_USE_HOST=true`：保留 `MaterialApp`，在 `home` 中通过 `PlatformHost` 包裹页面；默认使用 `PlatformApp`。
 - `web/` 是已配置标题、主题色与中文描述的 Web 平台脚手架；部署前仍需构建。

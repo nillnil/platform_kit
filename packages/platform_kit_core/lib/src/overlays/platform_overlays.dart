@@ -26,10 +26,9 @@ Future<T?> showPlatformDialog<T>({
     );
   }
   final PlatformKit kit = PlatformKitScope.of(context);
-  final PlatformDialogPresenter? presenter = kit
-      .capability<PlatformDialogPresenter>();
+  final PlatformDialogPresenter? presenter = kit.dialogPresenter;
   if (presenter == null) {
-    throw PlatformCapabilityMissing(kit.id, PlatformDialogPresenter);
+    throw PlatformCapabilityMissing(kit, PlatformDialogPresenter);
   }
   return presenter.presentDialog<T>(
     context,
@@ -64,10 +63,9 @@ Future<T?> showPlatformActionSheet<T>({
     );
   }
   final PlatformKit kit = PlatformKitScope.of(context);
-  final PlatformActionSheetPresenter? presenter = kit
-      .capability<PlatformActionSheetPresenter>();
+  final PlatformActionSheetPresenter? presenter = kit.actionSheetPresenter;
   if (presenter == null) {
-    throw PlatformCapabilityMissing(kit.id, PlatformActionSheetPresenter);
+    throw PlatformCapabilityMissing(kit, PlatformActionSheetPresenter);
   }
   return presenter.presentActionSheet<T>(
     context,

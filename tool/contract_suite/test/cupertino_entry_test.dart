@@ -9,7 +9,7 @@ void main() {
     expect(showPlatformDialog, isNotNull);
 
     const CupertinoKit kit = CupertinoKit();
-    expect(kit.id, PlatformKitId.cupertino);
+    expect(kit.id, PlatformKitIds.cupertino);
     expect(kit.capability<PlatformAppShell>(), isA<CupertinoAppShell>());
     expect(
       kit.capability<PlatformButtonBuilder>(),

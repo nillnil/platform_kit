@@ -1,7 +1,7 @@
 import 'package:flutter/services.dart';
-import 'package:flutter/cupertino.dart'
+import 'package:cupertino_ui/cupertino_ui.dart'
     show CupertinoPageRoute, CupertinoPageScaffold;
-import 'package:flutter/material.dart' show MaterialPageRoute, Scaffold;
+import 'package:material_ui/material_ui.dart' show MaterialPageRoute, Scaffold;
 import 'package:flutter/widgets.dart';
 import 'package:platform_kit/platform_kit.dart';
 
@@ -152,7 +152,7 @@ class _GalleryPageState extends State<GalleryPage> {
 
   void _openDetailPage() {
     final bool useCupertino =
-        PlatformKitScope.of(context).id == PlatformKitId.cupertino;
+        PlatformKitScope.of(context).id == PlatformKitIds.cupertino;
     Navigator.of(context).push<void>(
       useCupertino
           ? CupertinoPageRoute<void>(
@@ -169,7 +169,7 @@ class _GalleryPageState extends State<GalleryPage> {
     final Color baseColor =
         DefaultTextStyle.of(context).style.color ?? const Color(0xFF000000);
     final Color mutedColor = baseColor.withValues(alpha: 0.62);
-    final String kitId = PlatformKitScope.of(context).id.value;
+    final String kitId = PlatformKitScope.of(context).diagnosticName;
 
     return _GalleryShell(
       child: SafeArea(
@@ -492,8 +492,7 @@ class _GalleryPageState extends State<GalleryPage> {
                 ),
                 _Section(
                   title: 'overrides 自定义',
-                  subtitle:
-                      '传入与当前 kit 匹配的 Options；先执行 transform 改写 Spec，再由 build 包裹默认实现。',
+                  subtitle: '传入与当前 kit 匹配的 Options；先执行 transform 改写 Spec，再由 build 包裹默认实现。',
                   child: Align(
                     alignment: Alignment.centerLeft,
                     child: PlatformButton(
@@ -579,7 +578,7 @@ class _GalleryShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool useCupertino =
-        PlatformKitScope.of(context).id == PlatformKitId.cupertino;
+        PlatformKitScope.of(context).id == PlatformKitIds.cupertino;
     final PlatformAppBar appBar = PlatformAppBar(
       title: 'PlatformKit Gallery',
       automaticallyImplyLeading: false,
@@ -616,7 +615,7 @@ class GalleryDetailPage extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Text(
-                '当前 kit：${PlatformKitScope.of(context).id.value}',
+                '当前 kit：${PlatformKitScope.of(context).diagnosticName}',
                 style: TextStyle(
                   fontSize: 14,
                   color: baseColor.withValues(alpha: 0.62),

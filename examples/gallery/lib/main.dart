@@ -13,10 +13,10 @@ const bool _useHost = bool.fromEnvironment('PLATFORM_KIT_USE_HOST');
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  final PlatformEnvironment? environment = switch (_preview) {
-    'cupertino' => const PlatformEnvironment(platform: TargetPlatform.iOS),
-    'material' => const PlatformEnvironment(platform: TargetPlatform.android),
+  final PlatformKit? previewKit = switch (_preview) {
+    'cupertino' => const CupertinoKit(),
+    'material' => const MaterialKit(),
     _ => null,
   };
-  runApp(GalleryApp(environment: environment, useHost: _useHost));
+  runApp(GalleryApp(previewKit: previewKit, useHost: _useHost));
 }

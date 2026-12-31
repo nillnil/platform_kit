@@ -29,10 +29,9 @@ class PlatformCheckbox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final PlatformKit kit = PlatformKitScope.of(context);
-    final PlatformCheckboxBuilder? builder = kit
-        .capability<PlatformCheckboxBuilder>();
+    final PlatformCheckboxBuilder? builder = kit.checkboxBuilder;
     if (builder == null) {
-      throw PlatformCapabilityMissing(kit.id, PlatformCheckboxBuilder);
+      throw PlatformCapabilityMissing(kit, PlatformCheckboxBuilder);
     }
     return builder.buildCheckbox(
       context,

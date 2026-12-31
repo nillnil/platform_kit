@@ -1,4 +1,4 @@
-﻿import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart';
 
 /// The visual prominence and intent of an adaptive button.
 enum PlatformButtonVariant { primary, secondary, plain, destructive }
@@ -8,6 +8,9 @@ enum PlatformControlSize { small, medium, large }
 
 /// The semantic role of an action shown in an adaptive overlay.
 enum PlatformActionRole { normal, primary, destructive, cancel }
+
+/// The theme brightness requested from the active kit's app shell.
+enum PlatformThemeMode { system, light, dark }
 
 /// One action offered by an adaptive dialog or action sheet.
 @immutable

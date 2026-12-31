@@ -34,11 +34,13 @@ import 'package:flutter/widgets.dart';
 import 'package:platform_kit_core/kit.dart';
 
 final class CustomKit extends PlatformKit {
-  const CustomKit()
-      : super(
-          id: const PlatformKitId('custom'),
-          capabilities: const <Object>[],
-        );
+  const CustomKit() : super(id: 'custom');
+
+  @override
+  bool supports() => true;
+
+  @override
+  PlatformButtonBuilder get buttonBuilder => const CustomButtonBuilder();
 }
 
 final class CustomButtonBuilder implements PlatformButtonBuilder {
@@ -92,6 +94,17 @@ Object forbidden() => PlatformHost;
 ''',
     shouldAnalyzeCleanly: false,
     mustContain: <String>['PlatformHost'],
+  ),
+  _Fixture(
+    'removed_platform_api',
+    '''
+import 'package:platform_kit/platform_kit.dart';
+
+Object environment() => PlatformEnvironment;
+Object platforms() => const MaterialKit().platforms;
+''',
+    shouldAnalyzeCleanly: false,
+    mustContain: <String>['PlatformEnvironment', 'platforms'],
   ),
 ];
 

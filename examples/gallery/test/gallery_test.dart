@@ -15,11 +15,7 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(900, 1500));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
-    await tester.pumpWidget(
-      const GalleryApp(
-        environment: PlatformEnvironment(platform: TargetPlatform.android),
-      ),
-    );
+    await tester.pumpWidget(const GalleryApp(previewKit: MaterialKit()));
     await settle(tester);
 
     expect(find.text('PlatformKit Gallery'), findsOneWidget);
@@ -75,11 +71,7 @@ void main() {
       await tester.binding.setSurfaceSize(const Size(900, 1500));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
-      await tester.pumpWidget(
-        const GalleryApp(
-          environment: PlatformEnvironment(platform: TargetPlatform.iOS),
-        ),
-      );
+      await tester.pumpWidget(const GalleryApp(previewKit: CupertinoKit()));
       await settle(tester);
 
       expect(find.text('当前 kit：cupertino'), findsOneWidget);
@@ -130,17 +122,11 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(900, 1500));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
-    for (final (TargetPlatform platform, String kitId) entry
-        in <(TargetPlatform, String)>[
-          (TargetPlatform.android, 'material'),
-          (TargetPlatform.iOS, 'cupertino'),
-        ]) {
-      await tester.pumpWidget(
-        GalleryApp(
-          environment: PlatformEnvironment(platform: entry.$1),
-          useHost: true,
-        ),
-      );
+    for (final (PlatformKit kit, String kitId) entry in <(PlatformKit, String)>[
+      (MaterialKit(), 'material'),
+      (CupertinoKit(), 'cupertino'),
+    ]) {
+      await tester.pumpWidget(GalleryApp(previewKit: entry.$1, useHost: true));
       await settle(tester);
 
       expect(find.byType(PlatformHost), findsOneWidget);
@@ -155,11 +141,7 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(900, 1500));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
-    await tester.pumpWidget(
-      const GalleryApp(
-        environment: PlatformEnvironment(platform: TargetPlatform.android),
-      ),
-    );
+    await tester.pumpWidget(const GalleryApp(previewKit: MaterialKit()));
     await settle(tester);
 
     await tester.dragUntilVisible(

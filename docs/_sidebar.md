@@ -8,4 +8,3 @@
 - [自定义与第三方 Kit](guide/extending.md)
 - [常见问题](guide/faq.md)
 - [当前状态与路线图](guide/roadmap.md)
-- [设计基线 v0.3（历史）](design.md)

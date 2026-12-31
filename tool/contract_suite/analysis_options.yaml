@@ -1,7 +1,3 @@
-# The suite intentionally imports `flutter/material.dart` and
-# `flutter/cupertino.dart` to assert that each kit uses native widgets.
 analyzer:
-  errors:
-    deprecated_member_use: ignore
   exclude:
     - build/**

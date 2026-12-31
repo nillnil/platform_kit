@@ -15,7 +15,7 @@ PlatformKit 不替换 Flutter 自带的 `MaterialApp`、`Scaffold` 或具体控�
 保留 `MaterialApp` 的全部参数，只在 `builder` 中增加 `PlatformHost`：
 
 ```dart
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:platform_kit/platform_kit.dart';
 
 MaterialApp(
@@ -32,6 +32,8 @@ MaterialApp(
   },
 );
 ```
+
+示例使用独立的 `material_ui` 包中的 `MaterialApp` 与主题类型。存量应用可以继续使用原有的 Flutter 内置 UI 库完成迁移；新代码或希望消除弃用警告的项目可改用 `material_ui`，并把它加入直接依赖，见[环境与原生 UI 包](packages.md#环境与原生-ui-包)。
 
 这一步不改变页面行为：`PlatformHost` 只在内层解析并安装当前 kit，供后续的 `Platform*` 组件与弹层使用。多个 `MaterialApp`（例如独立模块）需要分别在 `builder` 中接入。若 `PlatformHost` 不放在 `MaterialApp.builder`，要确保页面与弹层都位于它的子树内。
 
@@ -53,12 +55,12 @@ PlatformButton(
 
 `PlatformAppBar` 可用于替代页面顶部的 `AppBar`，但它不会创建页面骨架：Material 页面继续使用 `Scaffold(appBar: PlatformAppBar(...))`，Cupertino 页面使用 `CupertinoPageScaffold(navigationBar: PlatformAppBar(preferredHeight: 44, ...))`。页面骨架分支建议收敛在少数壳组件中，具体写法见[语义组件与定制](components.md#platformappbar)。
 
-在 Widget 测试中，可以强制指定环境来同时验证两个 kit：
+在 Widget 测试中，可以通过 `resolve` 直接指定目标 kit，或用 `debugDefaultTargetPlatformOverride` 在挂载前覆盖当前平台，以同时验证两个 kit：
 
 ```dart
 PlatformHost(
   kits: const [MaterialKit(), CupertinoKit()],
-  environment: const PlatformEnvironment(platform: TargetPlatform.iOS),
+  resolve: () => const CupertinoKit(),
   child: child,
 );
 ```
@@ -77,7 +79,7 @@ PlatformHost(
 满足以下条件时，再考虑把入口换成 `PlatformApp`：
 
 - 页面使用的结构组件能在两套原生壳下工作。当前可以用 `PlatformAppBar`，但没有 `PlatformScaffold`、标签页与底部导航等抽象；带 `Scaffold` 或 `TabBar` 的页面需要自行处理页面骨架，或继续停留在 Host 模式。
-- 主题需求明确：`PlatformApp` 目前没有应用级主题参数，Material / Cupertino 分支使用各自原生壳的默认主题；需要保留 `ThemeData` 的应用应继续使用 Host 模式。
+- 主题已按 kit 配好：`MaterialKit(theme: ..., darkTheme: ...)` 接收 `ThemeData`，`CupertinoKit(theme: ...)` 接收 `CupertinoThemeData`，`PlatformApp(themeMode: ...)` 控制 Material 壳的亮暗模式；需要沿用宿主的主题管理方式时继续使用 Host 模式。
 - 页面在 Material 与 Cupertino 环境下都验证过布局、禁用态、弹层返回值与无障碍标签。
 
 切换后：
@@ -97,8 +99,8 @@ Host 模式本身是完整的长期接入方式，不是只能临时使用的过
 | 限制 | 影响 | 应对 |
 |---|---|---|
 | 没有 `PlatformScaffold`、标签页、底部导航 | 带页面骨架的旧页面不能原样切到 Cupertino 壳 | 保留 Host 模式；`PlatformAppBar` 放进对应的原生页面骨架，并把骨架分支收敛在壳组件 |
-| `PlatformApp` 没有主题参数 | 旧应用的 `ThemeData` 无法直接传入 | 保留 Host 模式；主题片段见[主题、本地化、路由](theme-i18n-routing.md) |
-| 语义参数少于原生控件 | 高级样式不能一一对应 | 用 `overrides` 局部定制、保留原生控件，或替换 kit 能力 |
+| 各 kit 的主题类型不同 | `ThemeData` 不能直接传给 `CupertinoKit` | 在 `MaterialKit` / `CupertinoKit` 构造时分别传入原生主题；需要宿主统一管理主题时保留 Host 模式 |
+| 语义参数少于原生控件 | 高级样式不能一一对应 | 用 `overrides` 局部定制、保留原生控件，或继承 kit 替换能力 |
 | 没有自动迁移工具 | 调用点需要手动替换或通过业务层薄包装 | 按页面分批迁移 |
 | 第三方 kit 能力可能不全 | 调用时抛 `PlatformCapabilityMissing` | 限定在已实现的能力范围，或补齐能力与 Options |
 
@@ -108,7 +110,7 @@ Host 模式本身是完整的长期接入方式，不是只能临时使用的过
 - [ ] 已迁移页面调用 `Platform*` 组件；有意保留的原生控件有明确理由；
 - [ ] 需要定制的地方优先评估了 `overrides`，没有为了局部外观复制整个 kit；
 - [ ] 每个已迁移页面在 Material 与 Cupertino 环境下都验证过布局、禁用态、错误态、弹层返回值与无障碍；
-- [ ] 若切换到 `PlatformApp`，已处理没有 `PlatformScaffold` 的页面骨架与没有应用级主题参数的边界；
+- [ ] 若切换到 `PlatformApp`，已处理没有 `PlatformScaffold` 的页面骨架，并在对应 kit 中配置主题与 `themeMode`；
 - [ ] 需要统一替换行为时，已按 kit 能力方式实现，没有在页面里重新写平台判断。
 
 ## 常见疑问

@@ -1,7 +1,5 @@
-﻿// ignore_for_file: deprecated_member_use
-
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:platform_kit_cupertino/platform_kit_cupertino.dart';
 import 'package:platform_kit_material/platform_kit_material.dart';
 
@@ -18,7 +16,7 @@ Widget contractHost(PlatformKit kit, Widget body) {
       child: Padding(padding: const EdgeInsets.all(24), child: body),
     ),
   );
-  if (kit.id == PlatformKitId.material) {
+  if (kit.id == PlatformKitIds.material) {
     return MaterialApp(
       home: PlatformKitScope(
         kit: kit,
@@ -26,10 +24,10 @@ Widget contractHost(PlatformKit kit, Widget body) {
       ),
     );
   }
-  if (kit.id == PlatformKitId.cupertino) {
+  if (kit.id == PlatformKitIds.cupertino) {
     return CupertinoApp(
       home: PlatformKitScope(kit: kit, child: content),
     );
   }
-  throw StateError('Unexpected kit ${kit.id.value}');
+  throw StateError('Unexpected kit ${kit.diagnosticName}');
 }

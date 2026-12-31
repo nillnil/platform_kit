@@ -22,10 +22,9 @@ class PlatformSwitch extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final PlatformKit kit = PlatformKitScope.of(context);
-    final PlatformSwitchBuilder? builder = kit
-        .capability<PlatformSwitchBuilder>();
+    final PlatformSwitchBuilder? builder = kit.switchBuilder;
     if (builder == null) {
-      throw PlatformCapabilityMissing(kit.id, PlatformSwitchBuilder);
+      throw PlatformCapabilityMissing(kit, PlatformSwitchBuilder);
     }
     return builder.buildSwitch(
       context,

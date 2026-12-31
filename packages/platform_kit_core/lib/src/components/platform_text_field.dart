@@ -114,10 +114,9 @@ class _PlatformTextFieldState extends State<PlatformTextField> {
   @override
   Widget build(BuildContext context) {
     final PlatformKit kit = PlatformKitScope.of(context);
-    final PlatformTextFieldBuilder? builder = kit
-        .capability<PlatformTextFieldBuilder>();
+    final PlatformTextFieldBuilder? builder = kit.textFieldBuilder;
     if (builder == null) {
-      throw PlatformCapabilityMissing(kit.id, PlatformTextFieldBuilder);
+      throw PlatformCapabilityMissing(kit, PlatformTextFieldBuilder);
     }
     return builder.buildTextField(
       context,

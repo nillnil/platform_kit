@@ -1,18 +1,19 @@
 name: platform_kit_core
 description: Semantic UI primitives, kit contracts, and platform resolution for PlatformKit.
-version: 0.1.0
+version: 0.2.0
 repository: https://github.com/nillnil/platform_kit
 issue_tracker: https://github.com/nillnil/platform_kit/issues
 
 environment:
-  sdk: ^3.9.0
-  flutter: ">=3.35.0"
+  sdk: ^3.13.0
+  flutter: ">=3.47.0"
 
 resolution: workspace
 
 dependencies:
   flutter:
     sdk: flutter
+  cupertino_ui: ^1.1.8
 
 dev_dependencies:
   flutter_test:

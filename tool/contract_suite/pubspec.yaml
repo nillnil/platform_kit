@@ -4,18 +4,20 @@ publish_to: none
 version: 0.1.0
 
 environment:
-  sdk: ^3.9.0
-  flutter: ">=3.35.0"
+  sdk: ^3.13.0
+  flutter: ">=3.47.0"
 
 resolution: workspace
 
 dependencies:
+  cupertino_ui: ^1.1.8
   flutter:
     sdk: flutter
-  platform_kit: ^0.1.0
-  platform_kit_core: ^0.1.0
-  platform_kit_cupertino: ^0.1.0
-  platform_kit_material: ^0.1.0
+  material_ui: ^1.14.0
+  platform_kit: ^0.2.0
+  platform_kit_core: ^0.2.0
+  platform_kit_cupertino: ^0.2.0
+  platform_kit_material: ^0.2.0
 
 dev_dependencies:
   flutter_test:

@@ -21,10 +21,10 @@ class PlatformActivityIndicator extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final PlatformKit kit = PlatformKitScope.of(context);
-    final PlatformActivityIndicatorBuilder? builder = kit
-        .capability<PlatformActivityIndicatorBuilder>();
+    final PlatformActivityIndicatorBuilder? builder =
+        kit.activityIndicatorBuilder;
     if (builder == null) {
-      throw PlatformCapabilityMissing(kit.id, PlatformActivityIndicatorBuilder);
+      throw PlatformCapabilityMissing(kit, PlatformActivityIndicatorBuilder);
     }
     return builder.buildActivityIndicator(
       context,

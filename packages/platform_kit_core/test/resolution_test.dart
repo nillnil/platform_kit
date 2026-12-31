@@ -1,131 +1,211 @@
-﻿import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:platform_kit_core/platform_kit_core.dart';
 
-const PlatformKit _materialKit = PlatformKit(
-  id: PlatformKitId.material,
-  capabilities: <Object>[],
-);
-const PlatformKit _cupertinoKit = PlatformKit(
-  id: PlatformKitId.cupertino,
-  capabilities: <Object>[],
-);
-const PlatformKit _customKit = PlatformKit(
-  id: PlatformKitId('custom'),
-  capabilities: <Object>[],
-);
-const List<PlatformKit> _bothKits = <PlatformKit>[_materialKit, _cupertinoKit];
+final class _TestKit extends PlatformKit {
+  const _TestKit({
+    super.id,
+    this.accepts = false,
+    this.matches = const <TargetPlatform>{},
+  });
 
-PlatformEnvironment _environment(
-  TargetPlatform platform, {
-  bool isWeb = false,
-}) {
-  return PlatformEnvironment(platform: platform, isWeb: isWeb);
+  final bool accepts;
+  final Set<TargetPlatform> matches;
+
+  @override
+  bool supports() => accepts || matches.contains(defaultTargetPlatform);
 }
 
+final class _ShellKit extends PlatformKit {
+  const _ShellKit();
+
+  @override
+  bool supports() => false;
+
+  @override
+  PlatformAppShell get appShell => const _Shell();
+}
+
+final class _Shell implements PlatformAppShell {
+  const _Shell();
+
+  @override
+  Widget buildApp(BuildContext context, PlatformAppSpec spec) {
+    return const SizedBox.shrink();
+  }
+}
+
+const PlatformKit _materialKit = _TestKit(
+  id: PlatformKitIds.material,
+  matches: <TargetPlatform>{
+    TargetPlatform.android,
+    TargetPlatform.windows,
+    TargetPlatform.linux,
+    TargetPlatform.fuchsia,
+  },
+);
+const PlatformKit _cupertinoKit = _TestKit(
+  id: PlatformKitIds.cupertino,
+  matches: <TargetPlatform>{TargetPlatform.iOS, TargetPlatform.macOS},
+);
+const PlatformKit _customKit = _TestKit(id: 'custom');
+const List<PlatformKit> _bothKits = <PlatformKit>[_materialKit, _cupertinoKit];
+
 void main() {
+  setUp(() {
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  tearDown(() {
+    debugDefaultTargetPlatformOverride = null;
+  });
+
   group('resolvePlatformKit', () {
-    test('maps every TargetPlatform to the documented preset', () {
+    test('matches supports() results against the current platform', () {
       for (final TargetPlatform platform in TargetPlatform.values) {
+        debugDefaultTargetPlatformOverride = platform;
         final bool expectsCupertino =
             platform == TargetPlatform.iOS || platform == TargetPlatform.macOS;
-        final PlatformKit kit = resolvePlatformKit(
-          kits: _bothKits,
-          environment: _environment(platform),
-        );
+        final PlatformKit kit = resolvePlatformKit(kits: _bothKits);
         expect(
           kit.id,
-          expectsCupertino ? PlatformKitId.cupertino : PlatformKitId.material,
+          expectsCupertino ? PlatformKitIds.cupertino : PlatformKitIds.material,
           reason: '$platform',
         );
       }
     });
 
-    test('web environments keep the host platform preset', () {
-      for (final TargetPlatform platform in TargetPlatform.values) {
-        final bool expectsCupertino =
-            platform == TargetPlatform.iOS || platform == TargetPlatform.macOS;
-        expect(
-          resolvePlatformKit(
-            kits: _bothKits,
-            environment: _environment(platform, isWeb: true),
-          ).id,
-          expectsCupertino ? PlatformKitId.cupertino : PlatformKitId.material,
-          reason: '$platform web',
-        );
-      }
+    test('first kit returning true wins when several supports() overlap', () {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      const PlatformKit first = _TestKit(
+        id: 'first-brand',
+        matches: <TargetPlatform>{TargetPlatform.android},
+      );
+      const PlatformKit second = _TestKit(
+        id: 'second-brand',
+        matches: <TargetPlatform>{TargetPlatform.android},
+      );
+      expect(
+        resolvePlatformKit(kits: const <PlatformKit>[first, second]),
+        same(first),
+      );
+      expect(
+        resolvePlatformKit(kits: const <PlatformKit>[second, first]),
+        same(second),
+      );
     });
 
-    test(
-      'explicit resolve wins, receives the environment, and null falls back',
-      () {
-        PlatformEnvironment? received;
-        final PlatformKit overridden = resolvePlatformKit(
-          kits: _bothKits,
-          fallback: _customKit,
-          environment: _environment(TargetPlatform.android, isWeb: true),
-          resolve: (PlatformEnvironment env) {
-            received = env;
-            return _customKit;
-          },
-        );
-        expect(overridden, same(_customKit));
-        expect(received, _environment(TargetPlatform.android, isWeb: true));
-
-        expect(
-          resolvePlatformKit(
-            kits: _bothKits,
-            resolve: (PlatformEnvironment env) => null,
-            environment: _environment(TargetPlatform.iOS),
-          ).id,
-          PlatformKitId.cupertino,
-        );
-      },
-    );
-
-    test(
-      'uses fallback before the single-kit rule and handles missing presets',
-      () {
-        expect(
-          resolvePlatformKit(
-            kits: const <PlatformKit>[_materialKit],
-            fallback: _customKit,
-            environment: _environment(TargetPlatform.iOS),
-          ),
-          same(_customKit),
-        );
-        expect(
-          resolvePlatformKit(
-            kits: const <PlatformKit>[_cupertinoKit],
-            environment: _environment(TargetPlatform.android),
-          ).id,
-          PlatformKitId.cupertino,
-        );
-      },
-    );
-
-    test('preset wins over fallback and throws a diagnostic for ambiguity', () {
+    test('custom supports can depend on configuration without an argument', () {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      const PlatformKit colorKit = _TestKit(id: 'coloros', accepts: true);
+      const PlatformKit rejectedKit = _TestKit(id: 'disabled-brand');
+      expect(
+        resolvePlatformKit(kits: const <PlatformKit>[colorKit, _materialKit]),
+        same(colorKit),
+      );
       expect(
         resolvePlatformKit(
-          kits: _bothKits,
-          fallback: _customKit,
-          environment: _environment(TargetPlatform.macOS),
-        ).id,
-        PlatformKitId.cupertino,
+          kits: const <PlatformKit>[rejectedKit, _materialKit],
+        ),
+        same(_materialKit),
       );
+    });
+
+    test('supports() is decided by each kit without arguments', () {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      expect(_materialKit.supports(), isTrue);
+      expect(_cupertinoKit.supports(), isFalse);
+      expect(_customKit.supports(), isFalse);
+
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      expect(_cupertinoKit.supports(), isTrue);
+      expect(_materialKit.supports(), isFalse);
+    });
+
+    test('explicit resolve wins and null falls through to supports', () {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      int calls = 0;
+      final PlatformKit overridden = resolvePlatformKit(
+        kits: _bothKits,
+        fallback: _customKit,
+        resolve: () {
+          calls++;
+          return _customKit;
+        },
+      );
+      expect(overridden, same(_customKit));
+      expect(calls, 1);
+
+      expect(
+        resolvePlatformKit(kits: _bothKits, resolve: () => null).id,
+        PlatformKitIds.cupertino,
+      );
+    });
+
+    test('resolver can select a kit whose supports() is false', () {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      const PlatformKit colorKit = _TestKit(id: 'coloros');
+      bool isColorOs = true;
+      PlatformKit? select() {
+        return isColorOs ? colorKit : null;
+      }
+
+      final PlatformKit selected = resolvePlatformKit(
+        kits: const <PlatformKit>[colorKit, _materialKit],
+        resolve: select,
+      );
+      expect(selected, same(colorKit));
+
+      isColorOs = false;
+      expect(
+        resolvePlatformKit(
+          kits: const <PlatformKit>[colorKit, _materialKit],
+          resolve: select,
+        ),
+        same(_materialKit),
+      );
+    });
+
+    test('supports() wins over fallback; fallback precedes single kit', () {
+      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+      expect(
+        resolvePlatformKit(
+          kits: const <PlatformKit>[_cupertinoKit],
+          fallback: _customKit,
+        ),
+        same(_cupertinoKit),
+      );
+
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      expect(
+        resolvePlatformKit(
+          kits: const <PlatformKit>[_cupertinoKit],
+          fallback: _customKit,
+        ),
+        same(_customKit),
+      );
+      expect(
+        resolvePlatformKit(kits: const <PlatformKit>[_cupertinoKit]),
+        same(_cupertinoKit),
+      );
+    });
+
+    test('throws a diagnostic when multiple kits have no match', () {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
       expect(
         () => resolvePlatformKit(
           kits: const <PlatformKit>[_cupertinoKit, _customKit],
-          environment: _environment(TargetPlatform.android),
         ),
         throwsA(
           isA<StateError>().having(
             (StateError error) => error.message,
             'message',
             allOf(
-              contains('material'),
               contains('cupertino'),
               contains('custom'),
+              contains('android'),
+              contains('supports'),
               contains('resolve'),
               contains('fallback'),
             ),
@@ -134,86 +214,82 @@ void main() {
       );
     });
 
-    test('rejects empty kits and duplicate ids', () {
+    test('rejects empty kits and allows duplicate ids', () {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
       expect(
-        () => resolvePlatformKit(
-          kits: const <PlatformKit>[],
-          environment: _environment(TargetPlatform.android),
-        ),
+        () => resolvePlatformKit(kits: const <PlatformKit>[]),
         throwsArgumentError,
       );
-      const PlatformKit duplicate = PlatformKit(
-        id: PlatformKitId.material,
-        capabilities: <Object>[],
+      const PlatformKit duplicate = _TestKit(
+        id: PlatformKitIds.material,
+        matches: <TargetPlatform>{TargetPlatform.android},
       );
       expect(
+        resolvePlatformKit(kits: const <PlatformKit>[_materialKit, duplicate]),
+        same(_materialKit),
+      );
+    });
+
+    test('allows id-less kits and falls back to runtimeType diagnostics', () {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      const PlatformKit anonymous = _TestKit();
+      expect(anonymous.id, isNull);
+      expect(anonymous.diagnosticName, isNotEmpty);
+      expect(
         () => resolvePlatformKit(
-          kits: const <PlatformKit>[_materialKit, duplicate],
-          environment: _environment(TargetPlatform.android),
+          kits: const <PlatformKit>[anonymous, _materialKit],
         ),
         throwsA(
-          isA<ArgumentError>().having(
-            (ArgumentError error) => error.message,
+          isA<StateError>().having(
+            (StateError error) => error.message,
             'message',
-            contains('重复'),
+            contains(anonymous.diagnosticName),
           ),
         ),
       );
     });
 
-    test('captures the current environment when none is provided', () {
-      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-      addTearDown(() => debugDefaultTargetPlatformOverride = null);
-
-      final PlatformEnvironment current = PlatformEnvironment.current();
-      expect(current.platform, TargetPlatform.iOS);
-      expect(resolvePlatformKit(kits: _bothKits).id, PlatformKitId.cupertino);
+    test('uses the current platform when reporting errors', () {
+      debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+      expect(
+        () => resolvePlatformKit(
+          kits: const <PlatformKit>[_cupertinoKit, _customKit],
+        ),
+        throwsA(
+          isA<StateError>().having(
+            (StateError error) => error.message,
+            'message',
+            contains('linux'),
+          ),
+        ),
+      );
     });
   });
 
-  group('PlatformEnvironment and PlatformKit', () {
-    test('environment is a value object', () {
-      expect(
-        _environment(TargetPlatform.iOS, isWeb: true),
-        _environment(TargetPlatform.iOS, isWeb: true),
-      );
-      expect(
-        _environment(TargetPlatform.iOS).hashCode,
-        _environment(TargetPlatform.iOS).hashCode,
-      );
-      expect(
-        _environment(TargetPlatform.iOS),
-        isNot(_environment(TargetPlatform.iOS, isWeb: true)),
-      );
+  group('PlatformKit', () {
+    test('exposes getter-based capabilities', () {
+      const PlatformKit kit = _ShellKit();
+      expect(kit.appShell, isA<_Shell>());
+      expect(kit.capability<PlatformAppShell>(), same(kit.appShell));
+      expect(kit.capability<double>(), isNull);
+      expect(kit.supports(), isFalse);
     });
 
-    test(
-      'capability returns the first assignable value and ignores order gaps',
-      () {
-        const PlatformKit kit = PlatformKit(
-          id: PlatformKitId('sample'),
-          capabilities: <Object>['first-string', 7, 'second-string'],
-        );
-        expect(kit.capability<String>(), 'first-string');
-        expect(kit.capability<int>(), 7);
-        expect(kit.capability<double>(), isNull);
-      },
-    );
-
-    test('kit ids compare by value and expose useful diagnostics', () {
-      expect(const PlatformKitId('material'), PlatformKitId.material);
-      expect(const PlatformKitId('other'), isNot(PlatformKitId.material));
-      expect(PlatformKitId.material.value, 'material');
+    test('ids are plain strings and errors use readable diagnostics', () {
+      expect(PlatformKitIds.material, 'material');
+      expect(PlatformKitIds.cupertino, 'cupertino');
       expect(
-        PlatformCapabilityMissing(
-          PlatformKitId.material,
-          PlatformAppShell,
-        ).toString(),
+        PlatformCapabilityMissing(_materialKit, PlatformAppShell).toString(),
         allOf(
           contains('material'),
           contains('PlatformAppShell'),
           contains('PlatformHost'),
         ),
+      );
+      const PlatformKit anonymous = _TestKit();
+      expect(
+        PlatformCapabilityMissing(anonymous, PlatformAppShell).toString(),
+        contains(anonymous.diagnosticName),
       );
     });
   });

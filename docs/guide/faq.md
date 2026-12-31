@@ -13,19 +13,22 @@ Flutter 内置的 adaptive 能力覆盖少量控件；PlatformKit 提供的是�
 遇到原生专属需求时：
 
 - 单次样式或行为调整用 `overrides`，见[定制单个组件](components.md#overrides-定制单个组件)；
-- 整个应用统一替换时组装自定义 kit，见[自定义与第三方 Kit](extending.md)；
+- 整个应用统一替换时继承 `MaterialKit` / `CupertinoKit` 并覆写能力 getter，见[自定义与第三方 Kit](extending.md)；
 - 仍无法表达时，直接使用原生控件。
 
 ## 如何只改一个按钮，或只改一种组件？
 
 - **只改一个调用点**：给该组件传入 `overrides`，例如 `MaterialButtonOptions(transform: ...)` 或 `CupertinoTextFieldOptions(build: ...)`。Options 只对所属 kit 生效，所以同一份页面可以同时写 Material 与 Cupertino 的 Options。
-- **整个应用统一替换按钮**：创建一个沿用当前 kit id 的自定义 `PlatformKit`，用你的 Builder 替换 `PlatformButtonBuilder` 能力，其余能力保留。详见[替换单个能力](extending.md#替换内置-kit-的单个能力)。
+- **整个应用统一替换按钮**：继承 `MaterialKit` 或 `CupertinoKit`，覆写 `buttonBuilder` 返回你的 Builder，其余能力与 `supports()` 自动继承。详见[替换内置 kit 的单个能力](extending.md#替换内置-kit-的单个能力)。
 
-## 为什么不统一主题？
+## 如何配置主题？
 
-Material、Cupertino 与第三方套件各有自己的主题模型。Host 模式下，应用自己的 `MaterialApp` 完全拥有主题，kit 只把对应组件安装到页面子树；App 模式下由各 kit 的原生壳负责主题。
+Host 模式下，应用自己的 `MaterialApp` 完全拥有主题，kit 只把对应组件安装到页面子树。App 模式下，通过 `PlatformApp(themeMode: ...)` 控制 Material 壳的亮暗模式，并在构造 kit 时传入各自的主题：
 
-`PlatformApp` 目前不接收应用级主题参数，Material / Cupertino 分支使用各自原生壳的默认主题。需要保留 `ThemeData`、`ThemeMode` 等配置时，使用 `PlatformHost`；需要自定义 kit 主题时，可以在自定义 `PlatformAppShell` 或 `PlatformHostWrapper` 中安装。片段见[主题、本地化、路由](theme-i18n-routing.md)。
+- `MaterialKit(theme: ThemeData(...), darkTheme: ThemeData(...))`
+- `CupertinoKit(theme: CupertinoThemeData(...))`
+
+第三方 kit 可以在自己的构造参数中接收主题对象，并在 `PlatformAppShell.buildApp` 或 `PlatformHostWrapper` 中安装 Provider。完整示例见[主题、本地化、路由](theme-i18n-routing.md)。
 
 ## 已有 App 能只改配置就全部变成自适应吗？
 
@@ -35,13 +38,19 @@ Material、Cupertino 与第三方套件各有自己的主题模型。Host 模式
 
 不必须。只使用 Cupertino 时依赖 `platform_kit_core` 与 `platform_kit_cupertino`；只使用 Material 同理。两个第一方 kit 都需要时，推荐只依赖聚合包 `platform_kit`。第三方 kit 只需要依赖 `platform_kit_core` 和它自己的原生 UI 包。见[四个包与安装](packages.md)。
 
-## 只放一个 kit 时，平台预设会报错吗？
+## 为什么 `platform_kit_core` 依赖 `cupertino_ui`？
 
-不会。选择顺序是：`resolve` 的返回值优先；否则查询平台预设；预设未命中时使用 `fallback`；再否则如果 `kits` 只有一个元素，就使用这个唯一的 kit。只在 `kits` 放 `MaterialKit()` 的应用可以在所有平台运行。需要按平台切换多个 kit 而又没有预设命中时，再提供 `resolve` 或 `fallback`。见[App 与 Host 入口](app-and-host.md)。
+`PlatformAppBar` 不仅实现 `PreferredSizeWidget`，还实现了 `ObstructingPreferredSizeWidget`，这样它才能直接传给 `CupertinoPageScaffold.navigationBar`。从 Flutter 3.47 起，这个接口已从内置 Cupertino 库迁移到独立的 `cupertino_ui` 包，因此 core 必须依赖它。
+
+core 只 import 该接口，不使用 Cupertino 控件，也不依赖任何 PlatformKit UI 适配包；如果移除这项依赖，`PlatformAppBar` 就无法直接用于 Cupertino 页面骨架。普通业务应用不会因为这个传递依赖而需要手动引入 Cupertino。
+
+## 只放一个 kit 时还会因为匹配不到而报错吗？
+
+不会。选择顺序是：`resolve` 的非空返回值优先；否则按 `kits` 顺序查找第一个无参 `supports()` 为真的 kit；没有命中时使用 `fallback`；再否则如果 `kits` 只有一个元素，就使用这个唯一的 kit。只在 `kits` 放 `MaterialKit()` 的应用可以在所有平台运行。需要按平台、厂商或 ROM 切换多个 kit 时，为 kit 实现 `supports()`，或提供 `resolve` / `fallback`。见[App 与 Host 入口](app-and-host.md)。
 
 ## 为什么没有 PlatformScaffold？PlatformAppBar 怎么用？
 
-页面骨架、标签页与底部导航和原生壳绑定较深，需要单独设计。目前提供 `PlatformAppBar`，它映射到 Material 的 `AppBar` 或 Cupertino 的 `CupertinoNavigationBar`，但仍需放进宿主页面的原生骨架：
+页面骨架、标签页与底部导航和原生壳绑定较深，暂未提供统一的语义组件。目前提供 `PlatformAppBar`，它映射到 Material 的 `AppBar` 或 Cupertino 的 `CupertinoNavigationBar`，但仍需放进宿主页面的原生骨架：
 
 ```dart
 // Material 页面。
@@ -61,7 +70,7 @@ CupertinoPageScaffold(
 
 ## 支持 HarmonyOS 吗？
 
-仓库没有第一方 Harmony 适配包。第三方可以只依赖 `platform_kit_core` 与自己的原生 UI 包实现 kit：声明 kit id、提供控件 Builder / 弹层 Presenter / AppShell，并为自己的组件定义 Options。Host 模式下可用 `PlatformHostWrapper` 安装主题等 Provider。[扩展指南](extending.md)给出了接入示意；实际实现与 `harmony_ui` 版本由第三方包维护。
+仓库没有第一方 Harmony 适配包。第三方可以只依赖 `platform_kit_core` 与自己的原生 UI 包实现 kit：继承 `PlatformKit`，设置可选的诊断 id，实现无参 `supports()`，再覆写控件 Builder、弹层 Presenter、AppShell 等 getter，并为自己的组件定义 Options。Host 模式下可通过 `hostWrappers` 返回 `PlatformHostWrapper` 来安装主题等 Provider；应用也可以用无参的 `resolve` 选择指定 kit。[扩展指南](extending.md)给出了接入示意；实际实现与 `harmony_ui` 版本由第三方包维护。
 
 ## 文档里的代码都能直接运行吗？
 

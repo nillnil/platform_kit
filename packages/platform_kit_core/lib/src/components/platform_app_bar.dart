@@ -1,6 +1,5 @@
-// ignore_for_file: deprecated_member_use
-
-import 'package:flutter/cupertino.dart' show ObstructingPreferredSizeWidget;
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show ObstructingPreferredSizeWidget;
 import 'package:flutter/widgets.dart';
 
 import '../kit/platform_capabilities.dart';
@@ -46,10 +45,9 @@ class PlatformAppBar extends StatelessWidget
   @override
   Widget build(BuildContext context) {
     final PlatformKit kit = PlatformKitScope.of(context);
-    final PlatformAppBarBuilder? builder = kit
-        .capability<PlatformAppBarBuilder>();
+    final PlatformAppBarBuilder? builder = kit.appBarBuilder;
     if (builder == null) {
-      throw PlatformCapabilityMissing(kit.id, PlatformAppBarBuilder);
+      throw PlatformCapabilityMissing(kit, PlatformAppBarBuilder);
     }
     return builder.buildAppBar(
       context,

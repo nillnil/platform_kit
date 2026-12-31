@@ -54,10 +54,10 @@ void main() {
     });
 
     test('preserves stable kit identifiers', () {
-      expect(const MaterialKit().id, PlatformKitId.material);
-      expect(const MaterialKit().id.value, 'material');
-      expect(const CupertinoKit().id, PlatformKitId.cupertino);
-      expect(const CupertinoKit().id.value, 'cupertino');
+      expect(const MaterialKit().id, PlatformKitIds.material);
+      expect(const MaterialKit().id, 'material');
+      expect(const CupertinoKit().id, PlatformKitIds.cupertino);
+      expect(const CupertinoKit().id, 'cupertino');
       expect(const MaterialKit().id, isNot(const CupertinoKit().id));
     });
 

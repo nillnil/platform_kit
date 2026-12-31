@@ -596,6 +596,7 @@ final class PlatformAppSpec {
     this.debugShowCheckedModeBanner = true,
     this.restorationScopeId,
     this.routerConfig,
+    this.themeMode = PlatformThemeMode.system,
     this.overrides = const <Object>[],
   });
 
@@ -617,6 +618,7 @@ final class PlatformAppSpec {
   final bool debugShowCheckedModeBanner;
   final String? restorationScopeId;
   final RouterConfig<Object>? routerConfig;
+  final PlatformThemeMode themeMode;
 
   bool get isRouter => routerConfig != null;
   final List<Object> overrides;
@@ -640,6 +642,7 @@ final class PlatformAppSpec {
     Object? debugShowCheckedModeBanner = _unset,
     Object? restorationScopeId = _unset,
     Object? routerConfig = _unset,
+    Object? themeMode = _unset,
     Object? overrides = _unset,
   }) {
     return PlatformAppSpec(
@@ -654,8 +657,9 @@ final class PlatformAppSpec {
       onGenerateRoute: identical(onGenerateRoute, _unset)
           ? this.onGenerateRoute
           : onGenerateRoute as RouteFactory?,
-      onGenerateInitialRoutes:
-          onGenerateInitialRoutes as InitialRouteListFactory?,
+      onGenerateInitialRoutes: identical(onGenerateInitialRoutes, _unset)
+          ? this.onGenerateInitialRoutes
+          : onGenerateInitialRoutes as InitialRouteListFactory?,
       onUnknownRoute: identical(onUnknownRoute, _unset)
           ? this.onUnknownRoute
           : onUnknownRoute as RouteFactory?,
@@ -669,15 +673,19 @@ final class PlatformAppSpec {
           ? this.builder
           : builder as TransitionBuilder?,
       locale: identical(locale, _unset) ? this.locale : locale as Locale?,
-      localizationsDelegates:
-          localizationsDelegates as Iterable<LocalizationsDelegate<dynamic>>?,
+      localizationsDelegates: identical(localizationsDelegates, _unset)
+          ? this.localizationsDelegates
+          : localizationsDelegates as Iterable<LocalizationsDelegate<dynamic>>?,
       supportedLocales: identical(supportedLocales, _unset)
           ? this.supportedLocales
           : supportedLocales as Iterable<Locale>,
       localeListResolutionCallback:
-          localeListResolutionCallback as LocaleListResolutionCallback?,
-      localeResolutionCallback:
-          localeResolutionCallback as LocaleResolutionCallback?,
+          identical(localeListResolutionCallback, _unset)
+          ? this.localeListResolutionCallback
+          : localeListResolutionCallback as LocaleListResolutionCallback?,
+      localeResolutionCallback: identical(localeResolutionCallback, _unset)
+          ? this.localeResolutionCallback
+          : localeResolutionCallback as LocaleResolutionCallback?,
       debugShowCheckedModeBanner: identical(debugShowCheckedModeBanner, _unset)
           ? this.debugShowCheckedModeBanner
           : debugShowCheckedModeBanner as bool,
@@ -687,6 +695,9 @@ final class PlatformAppSpec {
       routerConfig: identical(routerConfig, _unset)
           ? this.routerConfig
           : routerConfig as RouterConfig<Object>?,
+      themeMode: identical(themeMode, _unset)
+          ? this.themeMode
+          : themeMode as PlatformThemeMode,
       overrides: identical(overrides, _unset)
           ? this.overrides
           : overrides as List<Object>,

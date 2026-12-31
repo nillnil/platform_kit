@@ -1,6 +1,4 @@
-// ignore_for_file: deprecated_member_use
-
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:platform_kit_core/platform_kit_core.dart';
 
@@ -130,6 +128,45 @@ final class _CheckboxRecorder implements PlatformCheckboxBuilder {
   }
 }
 
+final class _RecordingKit extends PlatformKit {
+  const _RecordingKit({
+    required this.buttonBuilder,
+    required this.iconButtonBuilder,
+    required this.textFieldBuilder,
+    required this.switchBuilder,
+    required this.sliderBuilder,
+    required this.activityIndicatorBuilder,
+    required this.dialogPresenter,
+    required this.actionSheetPresenter,
+    required this.appBarBuilder,
+    required this.checkboxBuilder,
+  });
+
+  @override
+  bool supports() => false;
+
+  @override
+  final PlatformButtonBuilder buttonBuilder;
+  @override
+  final PlatformIconButtonBuilder iconButtonBuilder;
+  @override
+  final PlatformTextFieldBuilder textFieldBuilder;
+  @override
+  final PlatformSwitchBuilder switchBuilder;
+  @override
+  final PlatformSliderBuilder sliderBuilder;
+  @override
+  final PlatformActivityIndicatorBuilder activityIndicatorBuilder;
+  @override
+  final PlatformDialogPresenter dialogPresenter;
+  @override
+  final PlatformActionSheetPresenter actionSheetPresenter;
+  @override
+  final PlatformAppBarBuilder appBarBuilder;
+  @override
+  final PlatformCheckboxBuilder checkboxBuilder;
+}
+
 void main() {
   testWidgets(
     'semantic components forward complete specs to every capability',
@@ -144,20 +181,17 @@ void main() {
       final _SheetRecorder sheets = _SheetRecorder();
       final _AppBarRecorder appBars = _AppBarRecorder();
       final _CheckboxRecorder checkboxes = _CheckboxRecorder();
-      final PlatformKit kit = PlatformKit(
-        id: const PlatformKitId('recording-kit'),
-        capabilities: <Object>[
-          buttons,
-          iconButtons,
-          textFields,
-          switches,
-          sliders,
-          indicators,
-          dialogs,
-          sheets,
-          appBars,
-          checkboxes,
-        ],
+      final PlatformKit kit = _RecordingKit(
+        buttonBuilder: buttons,
+        iconButtonBuilder: iconButtons,
+        textFieldBuilder: textFields,
+        switchBuilder: switches,
+        sliderBuilder: sliders,
+        activityIndicatorBuilder: indicators,
+        dialogPresenter: dialogs,
+        actionSheetPresenter: sheets,
+        appBarBuilder: appBars,
+        checkboxBuilder: checkboxes,
       );
 
       final TextEditingController controller = TextEditingController();

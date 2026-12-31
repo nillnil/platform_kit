@@ -6,7 +6,7 @@ and two overlay presenters.
 
 ## Installation
 
-> **Release status:** v0.1.0 is implemented in this repository but has not
+> **Release status:** v0.2.0 is implemented in this repository but has not
 > been published to pub or a mirror yet. Until release, depend on it through
 > the workspace, a path dependency, or a Git dependency; `flutter pub add`
 > applies once the package is published.
@@ -18,9 +18,27 @@ flutter pub add platform_kit_cupertino
 Use this package when your application should only ship the Cupertino kit. It
 re-exports the application-level API from `platform_kit_core`.
 
+The Cupertino implementation uses Flutter's standalone `cupertino_ui` package.
+Add `cupertino_ui` as a direct dependency if application code imports
+`package:cupertino_ui/cupertino_ui.dart` for native widgets or
+`CupertinoThemeData`.
+
 Each component and overlay supports per-call `overrides`, for example
 `CupertinoButtonOptions(transform: ...)` or
 `CupertinoActionSheetOptions(present: ...)`.
+
+`CupertinoKit` accepts `theme: CupertinoThemeData(...)`, and can be subclassed
+to override individual capability getters:
+
+```dart
+final class CompanyCupertinoKit extends CupertinoKit {
+  const CompanyCupertinoKit({super.theme});
+
+  @override
+  PlatformButtonBuilder get buttonBuilder =>
+      const CompanyCupertinoButtonBuilder();
+}
+```
 
 ## Usage
 

@@ -1,8 +1,33 @@
+import 'package:flutter/foundation.dart'
+    show
+        TargetPlatform,
+        debugDefaultTargetPlatformOverride,
+        defaultTargetPlatform;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:platform_kit_core/platform_kit_core.dart';
 
 void _noop() {}
+
+final class _TestKit extends PlatformKit {
+  const _TestKit({
+    super.id,
+    this.appShell,
+    this.hostWrappers = const <PlatformHostWrapper>[],
+    this.accepts = false,
+    this.matches = const <TargetPlatform>{},
+  });
+
+  @override
+  final PlatformAppShell? appShell;
+  @override
+  final List<PlatformHostWrapper> hostWrappers;
+  final bool accepts;
+  final Set<TargetPlatform> matches;
+
+  @override
+  bool supports() => accepts || matches.contains(defaultTargetPlatform);
+}
 
 class _TestShell implements PlatformAppShell {
   final List<PlatformAppSpec> specs = <PlatformAppSpec>[];
@@ -58,11 +83,11 @@ void main() {
       final _TestShell shell = _TestShell();
       final List<String> calls = <String>[];
       final Map<String, PlatformKit> seenKits = <String, PlatformKit>{};
-      final PlatformKit kit = PlatformKit(
-        id: const PlatformKitId('starter'),
-        capabilities: <Object>[
+      final PlatformKit kit = _TestKit(
+        id: 'starter',
+        appShell: shell,
+        hostWrappers: <PlatformHostWrapper>[
           _RecordingWrapper('must-not-run-in-app-mode', calls, seenKits),
-          shell,
         ],
       );
 
@@ -105,9 +130,6 @@ void main() {
       await tester.pumpWidget(
         PlatformApp(
           kits: <PlatformKit>[kit],
-          environment: const PlatformEnvironment(
-            platform: TargetPlatform.android,
-          ),
           title: 'Core App',
           home: home,
           routes: routes,
@@ -125,6 +147,7 @@ void main() {
           localeResolutionCallback: localeResolutionCallback,
           debugShowCheckedModeBanner: false,
           restorationScopeId: 'core-app-scope',
+          themeMode: PlatformThemeMode.dark,
         ),
       );
       await tester.pump();
@@ -156,6 +179,7 @@ void main() {
       expect(spec.localeResolutionCallback, same(localeResolutionCallback));
       expect(spec.debugShowCheckedModeBanner, isFalse);
       expect(spec.restorationScopeId, 'core-app-scope');
+      expect(spec.themeMode, PlatformThemeMode.dark);
       expect(spec.routerConfig, isNull);
     });
 
@@ -163,10 +187,7 @@ void main() {
       WidgetTester tester,
     ) async {
       final _TestShell shell = _TestShell();
-      final PlatformKit kit = PlatformKit(
-        id: const PlatformKitId('starter'),
-        capabilities: <Object>[shell],
-      );
+      final PlatformKit kit = _TestKit(id: 'starter', appShell: shell);
       final _TestRouterDelegate delegate = _TestRouterDelegate();
       addTearDown(delegate.dispose);
       final RouterConfig<Object> routerConfig = RouterConfig<Object>(
@@ -176,7 +197,6 @@ void main() {
       await tester.pumpWidget(
         PlatformApp.router(
           kits: <PlatformKit>[kit],
-          environment: const PlatformEnvironment(platform: TargetPlatform.iOS),
           title: 'Router App',
           routerConfig: routerConfig,
           debugShowCheckedModeBanner: false,
@@ -200,15 +220,13 @@ void main() {
       expect(spec.navigatorObservers, isEmpty);
       expect(spec.debugShowCheckedModeBanner, isFalse);
       expect(spec.restorationScopeId, 'router-app-scope');
+      expect(spec.themeMode, PlatformThemeMode.system);
     });
 
     testWidgets('reports a missing shell with Host guidance', (
       WidgetTester tester,
     ) async {
-      const PlatformKit emptyKit = PlatformKit(
-        id: PlatformKitId('empty'),
-        capabilities: <Object>[],
-      );
+      const PlatformKit emptyKit = _TestKit(id: 'empty');
       await tester.pumpWidget(
         const PlatformApp(
           kits: <PlatformKit>[emptyKit],
@@ -219,6 +237,91 @@ void main() {
       expect(error, isA<PlatformCapabilityMissing>());
       expect(error.toString(), contains('PlatformHost'));
     });
+
+    testWidgets(
+      'keeps selection across rebuilds and updates on input changes',
+      (WidgetTester tester) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.android;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        final _TestShell materialShell = _TestShell();
+        final _TestShell cupertinoShell = _TestShell();
+        final PlatformKit materialKit = _TestKit(
+          id: 'material',
+          matches: const <TargetPlatform>{TargetPlatform.android},
+          appShell: materialShell,
+        );
+        final PlatformKit cupertinoKit = _TestKit(
+          id: 'cupertino',
+          matches: const <TargetPlatform>{TargetPlatform.iOS},
+          appShell: cupertinoShell,
+        );
+        final PlatformKit extraKit = _TestKit(
+          id: 'extra',
+          appShell: materialShell,
+        );
+        String? selectedId;
+        final Widget home = Builder(
+          builder: (BuildContext context) {
+            selectedId = PlatformKitScope.of(context).id;
+            return const SizedBox.shrink();
+          },
+        );
+
+        int selections = 0;
+        PlatformKit? resolvedKit;
+        PlatformKitResolver resolveCallback = () {
+          selections++;
+          return resolvedKit;
+        };
+
+        List<PlatformKit> kits = <PlatformKit>[materialKit, cupertinoKit];
+        PlatformKit? fallback;
+
+        Widget buildApp() {
+          return PlatformApp(
+            kits: kits,
+            resolve: resolveCallback,
+            fallback: fallback,
+            home: home,
+          );
+        }
+
+        await tester.pumpWidget(buildApp());
+        expect(selections, 1);
+        expect(selectedId, 'material');
+
+        kits = <PlatformKit>[materialKit, cupertinoKit];
+        await tester.pumpWidget(buildApp());
+        expect(selections, 1, reason: 'an equal kits list keeps the selection');
+        expect(selectedId, 'material');
+
+        resolvedKit = materialKit;
+        resolveCallback = () {
+          selections++;
+          return resolvedKit;
+        };
+        await tester.pumpWidget(buildApp());
+        expect(selections, 2);
+        expect(selectedId, 'material');
+
+        resolvedKit = cupertinoKit;
+        resolveCallback = () {
+          selections++;
+          return resolvedKit;
+        };
+        await tester.pumpWidget(buildApp());
+        expect(selections, 3);
+        expect(selectedId, 'cupertino');
+
+        fallback = cupertinoKit;
+        await tester.pumpWidget(buildApp());
+        expect(selections, 4);
+
+        kits = <PlatformKit>[materialKit, cupertinoKit, extraKit];
+        await tester.pumpWidget(buildApp());
+        expect(selections, 5);
+      },
+    );
   });
 
   group('PlatformHost', () {
@@ -237,9 +340,9 @@ void main() {
         calls,
         seenKits,
       );
-      final PlatformKit kit = PlatformKit(
-        id: const PlatformKitId('host-kit'),
-        capabilities: <Object>[first, second],
+      final PlatformKit kit = _TestKit(
+        id: 'host-kit',
+        hostWrappers: <PlatformHostWrapper>[first, second],
       );
 
       await tester.pumpWidget(
@@ -268,10 +371,7 @@ void main() {
       WidgetTester tester,
     ) async {
       final _TestShell shell = _TestShell();
-      final PlatformKit kit = PlatformKit(
-        id: const PlatformKitId('shell-only'),
-        capabilities: <Object>[shell],
-      );
+      final PlatformKit kit = _TestKit(id: 'shell-only', appShell: shell);
 
       await tester.pumpWidget(
         Directionality(
@@ -291,10 +391,7 @@ void main() {
     testWidgets('scope helpers throw or return null as documented', (
       WidgetTester tester,
     ) async {
-      const PlatformKit kit = PlatformKit(
-        id: PlatformKitId('scope'),
-        capabilities: <Object>[],
-      );
+      const PlatformKit kit = _TestKit(id: 'scope');
       late BuildContext outside;
       late BuildContext inside;
 
@@ -323,16 +420,84 @@ void main() {
       expect(PlatformKitScope.of(inside), same(kit));
       expect(() => PlatformKitScope.of(outside), throwsA(isA<FlutterError>()));
     });
+
+    testWidgets('caches selection and updates only when inputs change', (
+      WidgetTester tester,
+    ) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      const PlatformKit materialKit = _TestKit(id: 'material', accepts: true);
+      const PlatformKit cupertinoKit = _TestKit(id: 'cupertino');
+      const PlatformKit extraKit = _TestKit(id: 'extra');
+      String? selectedId;
+      final Widget child = Builder(
+        builder: (BuildContext context) {
+          selectedId = PlatformKitScope.of(context).id;
+          return const SizedBox.shrink();
+        },
+      );
+
+      int selections = 0;
+      PlatformKit? resolvedKit;
+      PlatformKitResolver resolveCallback = () {
+        selections++;
+        return resolvedKit;
+      };
+
+      List<PlatformKit> kits = <PlatformKit>[materialKit, cupertinoKit];
+      PlatformKit? fallback;
+
+      Widget buildHost() {
+        return PlatformHost(
+          kits: kits,
+          resolve: resolveCallback,
+          fallback: fallback,
+          child: child,
+        );
+      }
+
+      await tester.pumpWidget(buildHost());
+      expect(selections, 1);
+      expect(selectedId, 'material');
+
+      kits = <PlatformKit>[materialKit, cupertinoKit];
+      await tester.pumpWidget(buildHost());
+      expect(selections, 1, reason: 'an equal kits list keeps the selection');
+      expect(selectedId, 'material');
+
+      resolvedKit = materialKit;
+      resolveCallback = () {
+        selections++;
+        return resolvedKit;
+      };
+      await tester.pumpWidget(buildHost());
+      expect(selections, 2);
+      expect(selectedId, 'material');
+
+      resolvedKit = cupertinoKit;
+      resolveCallback = () {
+        selections++;
+        return resolvedKit;
+      };
+      await tester.pumpWidget(buildHost());
+      expect(selections, 3);
+      expect(selectedId, 'cupertino');
+
+      fallback = cupertinoKit;
+      await tester.pumpWidget(buildHost());
+      expect(selections, 4);
+
+      kits = <PlatformKit>[materialKit, cupertinoKit, extraKit];
+      await tester.pumpWidget(buildHost());
+      expect(selections, 5);
+    });
   });
 
   group('missing capabilities', () {
     testWidgets('each semantic widget reports its missing builder', (
       WidgetTester tester,
     ) async {
-      const PlatformKit emptyKit = PlatformKit(
-        id: PlatformKitId('empty'),
-        capabilities: <Object>[],
-      );
+      const PlatformKit emptyKit = _TestKit(id: 'empty');
       final Map<String, Widget> cases = <String, Widget>{
         'button': const PlatformButton(label: 'Button', onPressed: _noop),
         'icon button': const PlatformIconButton(
@@ -358,8 +523,8 @@ void main() {
         final Object? error = tester.takeException();
         expect(error, isA<PlatformCapabilityMissing>(), reason: entry.key);
         expect(
-          (error! as PlatformCapabilityMissing).kitId,
-          emptyKit.id,
+          (error! as PlatformCapabilityMissing).kit,
+          same(emptyKit),
           reason: entry.key,
         );
       }
@@ -368,10 +533,7 @@ void main() {
     testWidgets('overlay helpers report missing presenters', (
       WidgetTester tester,
     ) async {
-      const PlatformKit emptyKit = PlatformKit(
-        id: PlatformKitId('empty'),
-        capabilities: <Object>[],
-      );
+      const PlatformKit emptyKit = _TestKit(id: 'empty');
       late BuildContext context;
       await tester.pumpWidget(
         PlatformKitScope(

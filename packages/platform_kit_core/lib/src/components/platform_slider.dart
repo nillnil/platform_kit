@@ -42,10 +42,9 @@ class PlatformSlider extends StatelessWidget {
       'PlatformSlider 的 divisions 必须大于 0，当前为 $divisions',
     );
     final PlatformKit kit = PlatformKitScope.of(context);
-    final PlatformSliderBuilder? builder = kit
-        .capability<PlatformSliderBuilder>();
+    final PlatformSliderBuilder? builder = kit.sliderBuilder;
     if (builder == null) {
-      throw PlatformCapabilityMissing(kit.id, PlatformSliderBuilder);
+      throw PlatformCapabilityMissing(kit, PlatformSliderBuilder);
     }
     return builder.buildSlider(
       context,

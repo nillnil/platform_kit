@@ -1,22 +1,22 @@
-﻿import 'package:flutter/widgets.dart';
+import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/widgets.dart';
 
+import '../foundation/platform_types.dart';
 import '../kit/platform_capabilities.dart';
 import '../kit/platform_kit.dart';
 import '../kit/platform_kit_scope.dart';
-import '../platform/platform_environment.dart';
 import '../resolution/platform_resolver.dart';
 
 /// The kit-selecting application entry point.
 ///
 /// Resolves one [PlatformKit], then asks its [PlatformAppShell] to construct a
 /// native app such as `MaterialApp` or `CupertinoApp`.
-class PlatformApp extends StatelessWidget {
+class PlatformApp extends StatefulWidget {
   const PlatformApp({
     super.key,
     required this.kits,
     this.resolve,
     this.fallback,
-    this.environment,
     this.title,
     this.home,
     this.routes = const <String, WidgetBuilder>{},
@@ -34,6 +34,7 @@ class PlatformApp extends StatelessWidget {
     this.localeResolutionCallback,
     this.debugShowCheckedModeBanner = true,
     this.restorationScopeId,
+    this.themeMode = PlatformThemeMode.system,
   }) : routerConfig = null;
 
   const PlatformApp.router({
@@ -41,7 +42,6 @@ class PlatformApp extends StatelessWidget {
     required this.kits,
     this.resolve,
     this.fallback,
-    this.environment,
     this.title,
     required RouterConfig<Object> routerConfig,
     this.builder,
@@ -52,6 +52,7 @@ class PlatformApp extends StatelessWidget {
     this.localeResolutionCallback,
     this.debugShowCheckedModeBanner = true,
     this.restorationScopeId,
+    this.themeMode = PlatformThemeMode.system,
   }) : routerConfig = routerConfig,
        home = null,
        routes = const <String, WidgetBuilder>{},
@@ -65,7 +66,6 @@ class PlatformApp extends StatelessWidget {
   final List<PlatformKit> kits;
   final PlatformKitResolver? resolve;
   final PlatformKit? fallback;
-  final PlatformEnvironment? environment;
   final String? title;
   final Widget? home;
   final Map<String, WidgetBuilder> routes;
@@ -84,38 +84,68 @@ class PlatformApp extends StatelessWidget {
   final bool debugShowCheckedModeBanner;
   final String? restorationScopeId;
   final RouterConfig<Object>? routerConfig;
+  final PlatformThemeMode themeMode;
+
+  @override
+  State<PlatformApp> createState() => _PlatformAppState();
+}
+
+class _PlatformAppState extends State<PlatformApp> {
+  late PlatformKit _kit;
+
+  @override
+  void initState() {
+    super.initState();
+    _kit = _resolveKit();
+  }
+
+  PlatformKit _resolveKit() {
+    return resolvePlatformKit(
+      kits: widget.kits,
+      resolve: widget.resolve,
+      fallback: widget.fallback,
+    );
+  }
+
+  @override
+  void didUpdateWidget(covariant PlatformApp oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final bool selectionChanged =
+        oldWidget.fallback != widget.fallback ||
+        oldWidget.resolve != widget.resolve ||
+        !listEquals(oldWidget.kits, widget.kits);
+    if (selectionChanged) {
+      _kit = _resolveKit();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final PlatformKit kit = resolvePlatformKit(
-      kits: kits,
-      resolve: resolve,
-      fallback: fallback,
-      environment: environment,
-    );
-    final PlatformAppShell? shell = kit.capability<PlatformAppShell>();
+    final PlatformKit kit = _kit;
+    final PlatformAppShell? shell = kit.appShell;
     if (shell == null) {
-      throw PlatformCapabilityMissing(kit.id, PlatformAppShell);
+      throw PlatformCapabilityMissing(kit, PlatformAppShell);
     }
     final PlatformAppSpec spec = PlatformAppSpec(
-      title: title,
-      home: home,
-      routes: routes,
-      initialRoute: initialRoute,
-      onGenerateRoute: onGenerateRoute,
-      onGenerateInitialRoutes: onGenerateInitialRoutes,
-      onUnknownRoute: onUnknownRoute,
-      navigatorKey: navigatorKey,
-      navigatorObservers: navigatorObservers,
-      builder: builder,
-      locale: locale,
-      localizationsDelegates: localizationsDelegates,
-      supportedLocales: supportedLocales,
-      localeListResolutionCallback: localeListResolutionCallback,
-      localeResolutionCallback: localeResolutionCallback,
-      debugShowCheckedModeBanner: debugShowCheckedModeBanner,
-      restorationScopeId: restorationScopeId,
-      routerConfig: routerConfig,
+      title: widget.title,
+      home: widget.home,
+      routes: widget.routes,
+      initialRoute: widget.initialRoute,
+      onGenerateRoute: widget.onGenerateRoute,
+      onGenerateInitialRoutes: widget.onGenerateInitialRoutes,
+      onUnknownRoute: widget.onUnknownRoute,
+      navigatorKey: widget.navigatorKey,
+      navigatorObservers: widget.navigatorObservers,
+      builder: widget.builder,
+      locale: widget.locale,
+      localizationsDelegates: widget.localizationsDelegates,
+      supportedLocales: widget.supportedLocales,
+      localeListResolutionCallback: widget.localeListResolutionCallback,
+      localeResolutionCallback: widget.localeResolutionCallback,
+      debugShowCheckedModeBanner: widget.debugShowCheckedModeBanner,
+      restorationScopeId: widget.restorationScopeId,
+      routerConfig: widget.routerConfig,
+      themeMode: widget.themeMode,
     );
     return PlatformKitScope(
       kit: kit,

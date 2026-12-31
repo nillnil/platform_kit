@@ -1,9 +1,23 @@
-﻿import 'package:flutter/material.dart';
+﻿import 'package:material_ui/material_ui.dart';
 import 'package:platform_kit_core/kit.dart';
 
 /// Builds a `MaterialApp` or `MaterialApp.router` from an [PlatformAppSpec].
 class MaterialAppShell implements PlatformAppShell {
-  const MaterialAppShell();
+  const MaterialAppShell({this.theme, this.darkTheme});
+
+  /// The theme passed to `MaterialApp.theme`.
+  final ThemeData? theme;
+
+  /// The dark theme passed to `MaterialApp.darkTheme`.
+  final ThemeData? darkTheme;
+
+  ThemeMode _themeMode(PlatformThemeMode mode) {
+    return switch (mode) {
+      PlatformThemeMode.system => ThemeMode.system,
+      PlatformThemeMode.light => ThemeMode.light,
+      PlatformThemeMode.dark => ThemeMode.dark,
+    };
+  }
 
   Widget _wrapContent(
     BuildContext context,
@@ -21,9 +35,13 @@ class MaterialAppShell implements PlatformAppShell {
   @override
   Widget buildApp(BuildContext context, PlatformAppSpec spec) {
     final RouterConfig<Object>? routerConfig = spec.routerConfig;
+    final ThemeMode mode = _themeMode(spec.themeMode);
     if (routerConfig != null) {
       return MaterialApp.router(
         title: spec.title,
+        theme: theme,
+        darkTheme: darkTheme,
+        themeMode: mode,
         routerConfig: routerConfig,
         builder: (BuildContext context, Widget? child) =>
             _wrapContent(context, child, spec.builder),
@@ -38,6 +56,9 @@ class MaterialAppShell implements PlatformAppShell {
     }
     return MaterialApp(
       title: spec.title ?? '',
+      theme: theme,
+      darkTheme: darkTheme,
+      themeMode: mode,
       home: spec.home,
       routes: spec.routes,
       initialRoute: spec.initialRoute,

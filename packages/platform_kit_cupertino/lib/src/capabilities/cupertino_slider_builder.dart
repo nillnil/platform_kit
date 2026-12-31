@@ -1,4 +1,4 @@
-import 'package:flutter/cupertino.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:platform_kit_core/kit.dart';
 
 import '../cupertino_options.dart';

@@ -1,24 +1,73 @@
-// ignore_for_file: deprecated_member_use
-
-import 'package:flutter/cupertino.dart'
+import 'package:cupertino_ui/cupertino_ui.dart'
     show
         CupertinoApp,
         CupertinoButton,
+        CupertinoColors,
         CupertinoPageRoute,
         CupertinoSwitch,
+        CupertinoThemeData,
         DefaultCupertinoLocalizations;
-import 'package:flutter/material.dart'
+import 'package:material_ui/material_ui.dart'
     show
+        ColorScheme,
+        Colors,
         DefaultMaterialLocalizations,
         FilledButton,
         MaterialApp,
         MaterialPageRoute,
-        Scaffold;
+        Scaffold,
+        ThemeData,
+        ThemeMode;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:platform_kit/platform_kit.dart';
 
 void _noop() {}
+
+final class _EmptyKit extends PlatformKit {
+  const _EmptyKit({super.id});
+
+  @override
+  bool supports() => false;
+}
+
+final class _WrappersKit extends PlatformKit {
+  _WrappersKit({super.id, required this.hostWrappers});
+
+  @override
+  bool supports() => false;
+
+  @override
+  final List<PlatformHostWrapper> hostWrappers;
+}
+
+final class _AppOnlyKit extends PlatformKit {
+  const _AppOnlyKit({super.id, this.hostWrappers = const []});
+
+  @override
+  bool supports() => false;
+
+  @override
+  PlatformAppShell get appShell => const MaterialAppShell();
+  @override
+  final List<PlatformHostWrapper> hostWrappers;
+}
+
+final class _CustomButtonBuilder implements PlatformButtonBuilder {
+  const _CustomButtonBuilder();
+
+  @override
+  Widget buildButton(BuildContext context, PlatformButtonSpec spec) {
+    return Text('Custom ${spec.label}');
+  }
+}
+
+final class _CustomMaterialKit extends MaterialKit {
+  const _CustomMaterialKit();
+
+  @override
+  PlatformButtonBuilder get buttonBuilder => const _CustomButtonBuilder();
+}
 
 class _TestRouterDelegate extends RouterDelegate<Object> with ChangeNotifier {
   @override
@@ -41,12 +90,12 @@ class _MarkerWrapper implements PlatformHostWrapper {
 
   final String marker;
   final List<String> order;
-  final Map<String, PlatformKitId> seenKitIds;
+  final Map<String, String> seenKitIds;
 
   @override
   Widget wrapHost(BuildContext context, Widget child) {
     order.add(marker);
-    seenKitIds[marker] = PlatformKitScope.of(context).id;
+    seenKitIds[marker] = PlatformKitScope.of(context).diagnosticName;
     return KeyedSubtree(key: ValueKey<String>(marker), child: child);
   }
 }
@@ -63,21 +112,19 @@ class _FailIfCalledWrapper implements PlatformHostWrapper {
 void main() {
   for (final bool useCupertino in <bool>[false, true]) {
     final String kitName = useCupertino ? 'cupertino' : 'material';
-    final TargetPlatform platform = useCupertino
-        ? TargetPlatform.iOS
-        : TargetPlatform.android;
 
     group('PlatformApp ($kitName)', () {
       testWidgets('selects the matching native shell and kit scope', (
         WidgetTester tester,
       ) async {
         int taps = 0;
-        PlatformKitId? seenKit;
+        String? seenKit;
 
         await tester.pumpWidget(
           PlatformApp(
             kits: const <PlatformKit>[MaterialKit(), CupertinoKit()],
-            environment: PlatformEnvironment(platform: platform),
+            resolve: () =>
+                useCupertino ? const CupertinoKit() : const MaterialKit(),
             title: 'Contract App',
             home: Builder(
               builder: (BuildContext context) {
@@ -96,7 +143,7 @@ void main() {
 
         expect(
           seenKit,
-          useCupertino ? PlatformKitId.cupertino : PlatformKitId.material,
+          useCupertino ? PlatformKitIds.cupertino : PlatformKitIds.material,
         );
         if (useCupertino) {
           expect(find.byType(CupertinoApp), findsOneWidget);
@@ -159,7 +206,8 @@ void main() {
         await tester.pumpWidget(
           PlatformApp(
             kits: const <PlatformKit>[MaterialKit(), CupertinoKit()],
-            environment: PlatformEnvironment(platform: platform),
+            resolve: () =>
+                useCupertino ? const CupertinoKit() : const MaterialKit(),
             title: 'Mapped App',
             home: home,
             routes: routes,
@@ -268,7 +316,8 @@ void main() {
         await tester.pumpWidget(
           PlatformApp(
             kits: const <PlatformKit>[MaterialKit(), CupertinoKit()],
-            environment: PlatformEnvironment(platform: platform),
+            resolve: () =>
+                useCupertino ? const CupertinoKit() : const MaterialKit(),
             title: 'Route App',
             initialRoute: '/generated',
             onGenerateRoute: onGenerateRoute,
@@ -288,7 +337,8 @@ void main() {
         await tester.pumpWidget(
           PlatformApp(
             kits: const <PlatformKit>[MaterialKit(), CupertinoKit()],
-            environment: PlatformEnvironment(platform: platform),
+            resolve: () =>
+                useCupertino ? const CupertinoKit() : const MaterialKit(),
             title: 'Initial Routes App',
             initialRoute: '/initial',
             onGenerateRoute: (RouteSettings settings) => useCupertino
@@ -346,7 +396,8 @@ void main() {
         await tester.pumpWidget(
           PlatformApp.router(
             kits: const <PlatformKit>[MaterialKit(), CupertinoKit()],
-            environment: PlatformEnvironment(platform: platform),
+            resolve: () =>
+                useCupertino ? const CupertinoKit() : const MaterialKit(),
             title: 'Router App',
             routerConfig: routerConfig,
             builder: customBuilder,
@@ -394,9 +445,7 @@ void main() {
         MaterialApp(
           home: PlatformHost(
             kits: const <PlatformKit>[MaterialKit(), CupertinoKit()],
-            environment: const PlatformEnvironment(
-              platform: TargetPlatform.iOS,
-            ),
+            resolve: () => const CupertinoKit(),
             child: Scaffold(
               body: PlatformSwitch(
                 value: true,
@@ -417,11 +466,11 @@ void main() {
       'PlatformHost applies wrappers in capability order with scope',
       (WidgetTester tester) async {
         final List<String> order = <String>[];
-        final Map<String, PlatformKitId> seenKitIds = <String, PlatformKitId>{};
-        const PlatformKitId kitId = PlatformKitId('host-wrappers');
-        final PlatformKit kit = PlatformKit(
+        final Map<String, String> seenKitIds = <String, String>{};
+        const String kitId = 'host-wrappers';
+        final PlatformKit kit = _WrappersKit(
           id: kitId,
-          capabilities: <Object>[
+          hostWrappers: <PlatformHostWrapper>[
             _MarkerWrapper('first', order, seenKitIds),
             _MarkerWrapper('second', order, seenKitIds),
           ],
@@ -431,9 +480,6 @@ void main() {
           MaterialApp(
             home: PlatformHost(
               kits: <PlatformKit>[kit],
-              environment: const PlatformEnvironment(
-                platform: TargetPlatform.android,
-              ),
               child: const Text('Wrapped host'),
             ),
           ),
@@ -450,20 +496,14 @@ void main() {
     testWidgets(
       'PlatformApp does not invoke PlatformHostWrapper capabilities',
       (WidgetTester tester) async {
-        final PlatformKit appOnly = PlatformKit(
-          id: const PlatformKitId('app-only'),
-          capabilities: const <Object>[
-            _FailIfCalledWrapper(),
-            MaterialAppShell(),
-          ],
+        const PlatformKit appOnly = _AppOnlyKit(
+          id: 'app-only',
+          hostWrappers: <PlatformHostWrapper>[_FailIfCalledWrapper()],
         );
 
         await tester.pumpWidget(
           PlatformApp(
             kits: <PlatformKit>[appOnly],
-            environment: const PlatformEnvironment(
-              platform: TargetPlatform.android,
-            ),
             home: const SizedBox.shrink(),
           ),
         );
@@ -489,10 +529,7 @@ void main() {
     testWidgets('a missing capability raises PlatformCapabilityMissing', (
       WidgetTester tester,
     ) async {
-      const PlatformKit partial = PlatformKit(
-        id: PlatformKitId('partial'),
-        capabilities: <Object>[],
-      );
+      const PlatformKit partial = _EmptyKit(id: 'partial');
       await tester.pumpWidget(
         Directionality(
           textDirection: TextDirection.ltr,
@@ -508,14 +545,10 @@ void main() {
     testWidgets('PlatformApp reports a kit without an app shell', (
       WidgetTester tester,
     ) async {
-      const PlatformKit partial = PlatformKit(
-        id: PlatformKitId('partial'),
-        capabilities: <Object>[],
-      );
+      const PlatformKit partial = _EmptyKit(id: 'partial');
       await tester.pumpWidget(
         const PlatformApp(
           kits: <PlatformKit>[partial],
-          environment: PlatformEnvironment(platform: TargetPlatform.android),
           home: SizedBox.shrink(),
         ),
       );
@@ -574,6 +607,112 @@ void main() {
       await tester.pump();
       expect(tester.takeException(), isA<ArgumentError>());
       expect(find.text('Empty sheet should not open'), findsNothing);
+    });
+  });
+
+  group('kit themes and inheritance', () {
+    testWidgets('MaterialKit passes theme, darkTheme and themeMode', (
+      WidgetTester tester,
+    ) async {
+      final ThemeData theme = ThemeData(
+        brightness: Brightness.light,
+        colorScheme: ColorScheme.fromSeed(seedColor: Colors.teal),
+      );
+      final ThemeData darkTheme = ThemeData(
+        brightness: Brightness.dark,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: Colors.teal,
+          brightness: Brightness.dark,
+        ),
+      );
+
+      await tester.pumpWidget(
+        PlatformApp(
+          kits: <PlatformKit>[MaterialKit(theme: theme, darkTheme: darkTheme)],
+          themeMode: PlatformThemeMode.dark,
+          home: const Text('Themed material'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final MaterialApp app = tester.widget(find.byType(MaterialApp));
+      expect(app.theme, same(theme));
+      expect(app.darkTheme, same(darkTheme));
+      expect(app.themeMode, ThemeMode.dark);
+    });
+
+    testWidgets('MaterialKit router shell receives the same theme options', (
+      WidgetTester tester,
+    ) async {
+      final ThemeData theme = ThemeData(
+        colorScheme: ColorScheme.fromSeed(seedColor: Colors.indigo),
+      );
+      final _TestRouterDelegate delegate = _TestRouterDelegate();
+      addTearDown(delegate.dispose);
+      final RouterConfig<Object> routerConfig = RouterConfig<Object>(
+        routerDelegate: delegate,
+      );
+
+      await tester.pumpWidget(
+        PlatformApp.router(
+          kits: <PlatformKit>[MaterialKit(theme: theme)],
+          routerConfig: routerConfig,
+          themeMode: PlatformThemeMode.light,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final MaterialApp app = tester.widget(find.byType(MaterialApp));
+      expect(app.theme, same(theme));
+      expect(app.themeMode, ThemeMode.light);
+    });
+
+    testWidgets('CupertinoKit passes its CupertinoThemeData', (
+      WidgetTester tester,
+    ) async {
+      final CupertinoThemeData theme = CupertinoThemeData(
+        primaryColor: CupertinoColors.activeOrange,
+        brightness: Brightness.dark,
+      );
+
+      await tester.pumpWidget(
+        PlatformApp(
+          kits: <PlatformKit>[CupertinoKit(theme: theme)],
+          home: const Text('Themed cupertino'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final CupertinoApp app = tester.widget(find.byType(CupertinoApp));
+      expect(app.theme, same(theme));
+    });
+
+    testWidgets('subclassing a first-party kit replaces only overrides', (
+      WidgetTester tester,
+    ) async {
+      const _CustomMaterialKit kit = _CustomMaterialKit();
+
+      await tester.pumpWidget(
+        PlatformApp(
+          kits: const <PlatformKit>[kit],
+          home: const Scaffold(
+            body: Column(
+              children: <Widget>[
+                PlatformButton(label: 'Inherited', onPressed: _noop),
+                PlatformTextField(label: 'Still material'),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Custom Inherited'), findsOneWidget);
+      expect(kit.appShell, isA<MaterialAppShell>());
+      expect(kit.textFieldBuilder, isA<MaterialTextFieldBuilder>());
+      expect(kit.appBarBuilder, isA<MaterialAppBarBuilder>());
+      expect(kit.dialogPresenter, isA<MaterialDialogPresenter>());
+      expect(kit.actionSheetPresenter, isA<MaterialActionSheetPresenter>());
     });
   });
 }

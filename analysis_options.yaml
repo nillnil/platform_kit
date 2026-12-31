@@ -35,7 +35,6 @@ linter:
     - prefer_single_quotes
     - require_trailing_commas
     - sort_child_properties_last
-    - unnecessary_await_in_return
     - unnecessary_const
     - unnecessary_new
     - unnecessary_null_aware_assignments

@@ -1,6 +1,6 @@
-// ignore_for_file: deprecated_member_use
+import 'dart:ui' show Tristate;
 
-import 'package:flutter/cupertino.dart'
+import 'package:cupertino_ui/cupertino_ui.dart'
     show
         CupertinoActionSheet,
         CupertinoActionSheetAction,
@@ -11,7 +11,7 @@ import 'package:flutter/cupertino.dart'
         CupertinoSlider,
         CupertinoSwitch,
         CupertinoTextField;
-import 'package:flutter/material.dart'
+import 'package:material_ui/material_ui.dart'
     show
         AlertDialog,
         CircularProgressIndicator,
@@ -37,7 +37,7 @@ import 'support.dart';
 
 void main() {
   for (final PlatformKit kit in contractKits) {
-    group('${kit.id.value} kit contract', () {
+    group('${kit.diagnosticName} kit contract', () {
       testWidgets(
         'buttons cover variants, sizes, loading and disabled states',
         (WidgetTester tester) async {
@@ -99,7 +99,7 @@ void main() {
           );
           await tester.pump();
 
-          if (kit.id == PlatformKitId.material) {
+          if (kit.id == PlatformKitIds.material) {
             // Primary, destructive, large, disabled and loading all use filled.
             expect(find.byType(FilledButton), findsNWidgets(5));
             expect(find.byType(OutlinedButton), findsNWidgets(3));
@@ -159,7 +159,7 @@ void main() {
                 PlatformIconButton(
                   key: const Key('destructive-icon'),
                   label: 'Remove',
-                  icon: const Text('×'),
+                  icon: const Text('脳'),
                   variant: PlatformButtonVariant.destructive,
                   size: PlatformControlSize.large,
                   onPressed: () => taps++,
@@ -174,7 +174,7 @@ void main() {
                 const PlatformIconButton(
                   key: Key('disabled-icon'),
                   label: 'Unavailable',
-                  icon: Text('×'),
+                  icon: Text('脳'),
                   onPressed: null,
                 ),
               ],
@@ -183,7 +183,7 @@ void main() {
         );
         await tester.pump();
 
-        if (kit.id == PlatformKitId.material) {
+        if (kit.id == PlatformKitIds.material) {
           expect(find.byType(IconButton), findsNWidgets(5));
         } else {
           expect(find.byType(CupertinoButton), findsNWidgets(5));
@@ -298,7 +298,7 @@ void main() {
           );
           await tester.pumpAndSettle();
 
-          if (kit.id == PlatformKitId.material) {
+          if (kit.id == PlatformKitIds.material) {
             expect(
               tester.widget<TextField>(find.byType(TextField)).enabled,
               isFalse,
@@ -314,8 +314,9 @@ void main() {
           expect(
             tester
                 .getSemantics(find.byType(EditableText))
-                .hasFlag(SemanticsFlag.isEnabled),
-            isFalse,
+                .flagsCollection
+                .isEnabled,
+            isNot(Tristate.isTrue),
           );
 
           await tester.tap(find.byType(PlatformTextField), warnIfMissed: false);
@@ -354,7 +355,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.bySemanticsLabel(RegExp('Notifications')), findsWidgets);
-        if (kit.id == PlatformKitId.material) {
+        if (kit.id == PlatformKitIds.material) {
           expect(find.byType(Switch), findsOneWidget);
         } else {
           expect(find.byType(CupertinoSwitch), findsOneWidget);
@@ -415,20 +416,16 @@ void main() {
           tester.widget<PlatformSlider>(find.byType(PlatformSlider)).value,
           0.5,
         );
-        if (kit.id == PlatformKitId.material) {
+        if (kit.id == PlatformKitIds.material) {
           expect(tester.widget<Switch>(find.byType(Switch)).onChanged, isNull);
           expect(tester.widget<Slider>(find.byType(Slider)).onChanged, isNull);
           expect(
-            tester
-                .getSemantics(find.byType(Switch))
-                .hasFlag(SemanticsFlag.isEnabled),
-            isFalse,
+            tester.getSemantics(find.byType(Switch)).flagsCollection.isEnabled,
+            isNot(Tristate.isTrue),
           );
           expect(
-            tester
-                .getSemantics(find.byType(Slider))
-                .hasFlag(SemanticsFlag.isEnabled),
-            isFalse,
+            tester.getSemantics(find.byType(Slider)).flagsCollection.isEnabled,
+            isNot(Tristate.isTrue),
           );
         } else {
           expect(
@@ -446,14 +443,16 @@ void main() {
           expect(
             tester
                 .getSemantics(find.byType(CupertinoSwitch))
-                .hasFlag(SemanticsFlag.isEnabled),
-            isFalse,
+                .flagsCollection
+                .isEnabled,
+            isNot(Tristate.isTrue),
           );
           expect(
             tester
                 .getSemantics(find.byType(CupertinoSlider))
-                .hasFlag(SemanticsFlag.isEnabled),
-            isFalse,
+                .flagsCollection
+                .isEnabled,
+            isNot(Tristate.isTrue),
           );
         }
         semantics.dispose();
@@ -540,7 +539,7 @@ void main() {
         ]) {
           expect(find.bySemanticsLabel(RegExp(label)), findsWidgets);
         }
-        if (kit.id == PlatformKitId.material) {
+        if (kit.id == PlatformKitIds.material) {
           expect(find.byType(CircularProgressIndicator), findsNWidgets(3));
         } else {
           expect(find.byType(CupertinoActivityIndicator), findsNWidgets(3));
@@ -593,7 +592,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('Delete draft?'), findsOneWidget);
         expect(find.text('This cannot be undone.'), findsOneWidget);
-        if (kit.id == PlatformKitId.material) {
+        if (kit.id == PlatformKitIds.material) {
           expect(
             tester
                 .widget<TextButton>(
@@ -677,7 +676,7 @@ void main() {
         await tester.tap(find.text('Open role dialog'));
         await tester.pumpAndSettle();
 
-        if (kit.id == PlatformKitId.material) {
+        if (kit.id == PlatformKitIds.material) {
           final AlertDialog dialog = tester.widget<AlertDialog>(
             find.byType(AlertDialog),
           );
@@ -692,9 +691,9 @@ void main() {
           final TextButton destructive = tester.widget<TextButton>(
             find.widgetWithText(TextButton, 'Destructive'),
           );
-          final Color error = Theme.of(
-            tester.element(find.byType(AlertDialog)),
-          ).colorScheme.error;
+          final Color error = Theme.of(tester.element(find.byType(AlertDialog)))
+              .colorScheme
+              .error;
           expect(
             destructive.style?.foregroundColor?.resolve(<WidgetState>{}),
             error,
@@ -858,7 +857,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('Share choices'), findsOneWidget);
         expect(find.text('Pick one destination.'), findsOneWidget);
-        if (kit.id == PlatformKitId.material) {
+        if (kit.id == PlatformKitIds.material) {
           final ListTile disabledTile = tester.widget<ListTile>(
             find.ancestor(
               of: find.text('Save offline'),
@@ -873,10 +872,8 @@ void main() {
           );
           expect(disabledSemantics, findsOneWidget);
           expect(
-            tester
-                .getSemantics(disabledSemantics)
-                .hasFlag(SemanticsFlag.isEnabled),
-            isFalse,
+            tester.getSemantics(disabledSemantics).flagsCollection.isEnabled,
+            isNot(Tristate.isTrue),
           );
         }
 
@@ -946,7 +943,7 @@ void main() {
         await tester.tap(find.text('Open role sheet'));
         await tester.pumpAndSettle();
 
-        if (kit.id == PlatformKitId.material) {
+        if (kit.id == PlatformKitIds.material) {
           expect(find.byType(Divider), findsNothing);
           expect(find.byType(ListTile), findsNWidgets(3));
           ListTile tileFor(String label) {

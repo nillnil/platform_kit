@@ -33,10 +33,9 @@ class PlatformButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final PlatformKit kit = PlatformKitScope.of(context);
-    final PlatformButtonBuilder? builder = kit
-        .capability<PlatformButtonBuilder>();
+    final PlatformButtonBuilder? builder = kit.buttonBuilder;
     if (builder == null) {
-      throw PlatformCapabilityMissing(kit.id, PlatformButtonBuilder);
+      throw PlatformCapabilityMissing(kit, PlatformButtonBuilder);
     }
     return builder.buildButton(
       context,

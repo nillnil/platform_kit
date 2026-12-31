@@ -18,5 +18,4 @@ export 'src/kit/platform_kit.dart';
 export 'src/kit/platform_kit_scope.dart';
 export 'src/options/platform_component_options.dart';
 export 'src/overlays/platform_overlays.dart';
-export 'src/platform/platform_environment.dart';
 export 'src/resolution/platform_resolver.dart';

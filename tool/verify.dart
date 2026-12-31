@@ -64,6 +64,8 @@ Future<void> main(List<String> arguments) async {
       'build',
       'web',
       '--release',
+      '--base-href',
+      '/gallery/',
     ], workingDirectory: 'examples/gallery');
   }
 

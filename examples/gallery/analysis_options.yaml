@@ -1,9 +1,4 @@
-# The example targets Flutter >=3.35, where `flutter/material.dart` and
-# `flutter/cupertino.dart` are the canonical entry points; newer SDKs flag
-# them in favour of `material_ui` / `cupertino_ui`.
 analyzer:
-  errors:
-    deprecated_member_use: ignore
   exclude:
     - build/**
     - web/**
