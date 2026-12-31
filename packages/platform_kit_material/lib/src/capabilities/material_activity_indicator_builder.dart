@@ -1,5 +1,7 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:platform_kit_core/kit.dart';
+
+import '../material_options.dart';
 
 /// Material implementation of [PlatformActivityIndicatorBuilder].
 final class MaterialActivityIndicatorBuilder
@@ -11,6 +13,9 @@ final class MaterialActivityIndicatorBuilder
     BuildContext context,
     PlatformActivityIndicatorSpec spec,
   ) {
+    final MaterialActivityIndicatorOptions? options =
+        findPlatformOptions<MaterialActivityIndicatorOptions>(spec.overrides);
+    spec = options?.transform?.call(spec) ?? spec;
     final double dimension = switch (spec.size) {
       PlatformControlSize.small => 16,
       PlatformControlSize.medium => 24,
@@ -21,12 +26,13 @@ final class MaterialActivityIndicatorBuilder
       PlatformControlSize.medium => 3,
       PlatformControlSize.large => 4,
     };
-    return SizedBox.square(
+    final Widget result = SizedBox.square(
       dimension: dimension,
       child: CircularProgressIndicator(
         strokeWidth: strokeWidth,
         semanticsLabel: spec.semanticLabel,
       ),
     );
+    return options?.build?.call(context, spec, result) ?? result;
   }
 }

@@ -1,5 +1,7 @@
-﻿import 'package:flutter/cupertino.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:platform_kit_core/kit.dart';
+
+import '../cupertino_options.dart';
 
 /// Cupertino implementation of [PlatformButtonBuilder].
 final class CupertinoButtonBuilder implements PlatformButtonBuilder {
@@ -7,6 +9,9 @@ final class CupertinoButtonBuilder implements PlatformButtonBuilder {
 
   @override
   Widget buildButton(BuildContext context, PlatformButtonSpec spec) {
+    final CupertinoButtonOptions? options =
+        findPlatformOptions<CupertinoButtonOptions>(spec.overrides);
+    spec = options?.transform?.call(spec) ?? spec;
     final CupertinoThemeData theme = CupertinoTheme.of(context);
     final Color primary = theme.primaryColor;
     final Color onPrimary = theme.primaryContrastingColor;
@@ -69,10 +74,10 @@ final class CupertinoButtonBuilder implements PlatformButtonBuilder {
       child: child,
     );
 
-    if (!spec.expand) {
-      return button;
-    }
-    return SizedBox(width: double.infinity, child: button);
+    final Widget result = spec.expand
+        ? SizedBox(width: double.infinity, child: button)
+        : button;
+    return options?.build?.call(context, spec, result) ?? result;
   }
 }
 

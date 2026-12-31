@@ -1,7 +1,8 @@
 # platform_kit_material
 
 Material Design implementations for PlatformKit: `MaterialKit`,
-`MaterialAppShell`, six control builders, and two overlay presenters.
+`MaterialAppShell`, eight control builders, their `Material*Options` classes,
+and two overlay presenters.
 
 ## Installation
 
@@ -16,6 +17,9 @@ flutter pub add platform_kit_material
 
 Use this package when your application should only ship the Material kit. It
 re-exports the application-level API from `platform_kit_core`.
+
+Each component and overlay supports per-call `overrides`, for example
+`MaterialButtonOptions(transform: ...)` or `MaterialDialogOptions(present: ...)`.
 
 ## Usage
 

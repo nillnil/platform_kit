@@ -2,7 +2,8 @@
 
 The default one-dependency entry for PlatformKit. It exports the semantic API
 from `platform_kit_core` together with `MaterialKit`, `CupertinoKit`, their app
-shells, and both first-party kits.
+shells, their eight control builders and two overlay presenters per kit, and
+the matching `Options` classes for per-call `overrides`.
 
 ## Installation
 

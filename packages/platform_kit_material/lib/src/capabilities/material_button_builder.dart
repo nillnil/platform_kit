@@ -1,5 +1,7 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:platform_kit_core/kit.dart';
+
+import '../material_options.dart';
 
 /// Material implementation of [PlatformButtonBuilder].
 final class MaterialButtonBuilder implements PlatformButtonBuilder {
@@ -7,6 +9,9 @@ final class MaterialButtonBuilder implements PlatformButtonBuilder {
 
   @override
   Widget buildButton(BuildContext context, PlatformButtonSpec spec) {
+    final MaterialButtonOptions? options =
+        findPlatformOptions<MaterialButtonOptions>(spec.overrides);
+    spec = options?.transform?.call(spec) ?? spec;
     final ColorScheme colors = Theme.of(context).colorScheme;
     final bool enabled = spec.onPressed != null && !spec.loading;
     final double height = switch (spec.size) {
@@ -62,10 +67,10 @@ final class MaterialButtonBuilder implements PlatformButtonBuilder {
       ),
     };
 
-    if (!spec.expand) {
-      return button;
-    }
-    return SizedBox(width: double.infinity, child: button);
+    final Widget result = spec.expand
+        ? SizedBox(width: double.infinity, child: button)
+        : button;
+    return options?.build?.call(context, spec, result) ?? result;
   }
 }
 

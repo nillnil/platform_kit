@@ -1,5 +1,7 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:platform_kit_core/kit.dart';
+
+import '../material_options.dart';
 
 /// Material implementation of [PlatformSliderBuilder].
 final class MaterialSliderBuilder implements PlatformSliderBuilder {
@@ -7,6 +9,9 @@ final class MaterialSliderBuilder implements PlatformSliderBuilder {
 
   @override
   Widget buildSlider(BuildContext context, PlatformSliderSpec spec) {
+    final MaterialSliderOptions? options =
+        findPlatformOptions<MaterialSliderOptions>(spec.overrides);
+    spec = options?.transform?.call(spec) ?? spec;
     assert(spec.min < spec.max, 'PlatformSlider 要求 min < max');
     assert(
       spec.value >= spec.min && spec.value <= spec.max,
@@ -16,7 +21,7 @@ final class MaterialSliderBuilder implements PlatformSliderBuilder {
       spec.divisions == null || spec.divisions! > 0,
       'PlatformSlider 的 divisions 必须大于 0',
     );
-    return Semantics(
+    final Widget result = Semantics(
       label: spec.semanticLabel,
       child: Slider(
         value: spec.value,
@@ -28,5 +33,6 @@ final class MaterialSliderBuilder implements PlatformSliderBuilder {
         onChangeEnd: spec.onChangeEnd,
       ),
     );
+    return options?.build?.call(context, spec, result) ?? result;
   }
 }

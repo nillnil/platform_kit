@@ -1,4 +1,4 @@
-﻿import 'package:flutter/widgets.dart';
+import 'package:flutter/widgets.dart';
 
 import '../foundation/platform_types.dart';
 import '../kit/platform_capabilities.dart';
@@ -17,6 +17,7 @@ class PlatformButton extends StatelessWidget {
     this.leading,
     this.trailing,
     this.expand = false,
+    this.overrides = const <Object>[],
   });
 
   final String label;
@@ -27,6 +28,7 @@ class PlatformButton extends StatelessWidget {
   final Widget? leading;
   final Widget? trailing;
   final bool expand;
+  final List<Object> overrides;
 
   @override
   Widget build(BuildContext context) {
@@ -47,6 +49,7 @@ class PlatformButton extends StatelessWidget {
         leading: leading,
         trailing: trailing,
         expand: expand,
+        overrides: overrides,
       ),
     );
   }

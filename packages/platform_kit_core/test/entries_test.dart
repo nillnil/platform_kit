@@ -344,6 +344,8 @@ void main() {
         'switch': PlatformSwitch(value: true, onChanged: (_) {}),
         'slider': PlatformSlider(value: 0.5, onChanged: (_) {}),
         'activity indicator': const PlatformActivityIndicator(),
+        'app bar': const PlatformAppBar(title: 'Title'),
+        'checkbox': PlatformCheckbox(value: true, onChanged: (_) {}),
       };
 
       for (final MapEntry<String, Widget> entry in cases.entries) {

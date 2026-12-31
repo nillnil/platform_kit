@@ -1,10 +1,10 @@
 # 快速开始
 
-> **状态说明：** v0.1.0 的实现已在本仓库落地，但尚未发布到 pub 或镜像站。现在可以按 [仓库根 README](../../README.md) 在 workspace 中运行；下面“发布后依赖”的片段在正式发布前不能直接写进独立项目。示例与 API 已通过仓库内静态分析、契约测试和 Gallery 测试。
+> **安装说明：** 四个包当前尚未发布到 pub 或镜像站。在仓库中按 [仓库根 README](https://github.com/nillnil/platform_kit#readme) 使用 pub workspace 运行；下面“发布后依赖”的片段要等正式发布后才能写进独立项目。
 
 ## 读完这一页你会得到什么
 
-一个使用 `PlatformApp` 的最小应用：同一个 `DemoPage` 在 Android / Windows / Linux / Fuchsia 上由 `MaterialKit` 渲染，在 iOS / macOS 上由 `CupertinoKit` 渲染。页面里没有 `if (Platform.isIOS)`，也没有 `Scaffold` 或 Material 专属的祖先依赖。
+一个使用 `PlatformApp` 的最小应用：同一个 `DemoPage` 在 Android / Windows / Linux / Fuchsia 上由 `MaterialKit` 渲染，在 iOS / macOS 上由 `CupertinoKit` 渲染。页面里没有平台判断，也不依赖 `Scaffold` 或 Material 专属祖先。
 
 ## 先选包
 
@@ -119,7 +119,9 @@ class _DemoPageState extends State<DemoPage> {
 3. `DemoPage` 里的 `PlatformSwitch`、`PlatformButton` 和 `showPlatformDialog` 从上下文里拿到当前 kit，分别调用对应能力实现——Material 分支用 Material 控件与对话框，Cupertino 分支用 Cupertino 控件与对话框。
 4. `showPlatformDialog<bool>` 返回弹层关闭前的值：确认时是 `true`，取消或关闭时是 `false` 或 `null`，页面按 `confirmed == true` 判断。
 
-这里没有 `PlatformScaffold`，页面也不使用 `Scaffold`、`Material`、`MaterialLocalizations` 或主题相关的 Material API，因此它能在两种原生壳下工作。第一方 `MaterialAppShell` 会在 `builder` 内容外自动包一层 `Material`；`CupertinoAppShell` 不添加这层包装。如果你在页面里放了 `Scaffold` 或依赖 Material 祖先的控件，CupertinoApp 分支仍然没有可用的 Material 宿主，这正是首批不包含结构型组件时需要留意的边界。
+这里没有 `PlatformScaffold`，页面也不使用 `Scaffold`、`Material`、`MaterialLocalizations` 或主题相关的 Material API，因此它能在两种原生壳下工作。第一方 `MaterialAppShell` 会在 `builder` 内容外自动包一层 `Material`；`CupertinoAppShell` 不添加这层包装。如果页面依赖 `Scaffold` 或 Material 祖先，Cupertino 分支需改用 `CupertinoPageScaffold` 等原生骨架，或使用 Host 模式。
+
+当前组件列表已包含按钮、图标按钮、文本框、开关、滑块、复选框、活动指示器与应用栏，以及对话框和操作表；其中 `PlatformAppBar` 可配合原生页面骨架在两种壳下使用。完整参数与示例见[语义组件与定制](components.md)。
 
 ## 在其他平台上预览
 
@@ -140,7 +142,7 @@ PlatformApp(
 
 ## 在仓库中本地运行
 
-四个包当前还没有发布到包源；在仓库根执行 `flutter pub get` 后，pub workspace 会用本地包解析。完整校验与 Gallery 运行命令见[仓库根 README](../../README.md)，快速体验：
+四个包当前还没有发布到包源；在仓库根执行 `flutter pub get` 后，pub workspace 会用本地包解析。完整校验与 Gallery 运行命令见[仓库根 README](https://github.com/nillnil/platform_kit#readme)，快速体验：
 
 ```powershell
 dart tool/verify.dart
@@ -173,6 +175,6 @@ MaterialApp(
 
 ## 下一步
 
-- 查组件列表与参数边界：[首批语义组件](components.md)。
+- 查组件列表、参数与单次定制：[语义组件与定制](components.md)。
 - 了解主题、本地化与路由分别由谁负责：[主题、本地化、路由](theme-i18n-routing.md)。
 - 需要接入 Harmony 或自定义原生套件：[自定义与第三方 Kit](extending.md)。

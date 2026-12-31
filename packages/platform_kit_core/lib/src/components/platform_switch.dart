@@ -1,4 +1,4 @@
-﻿import 'package:flutter/widgets.dart';
+import 'package:flutter/widgets.dart';
 
 import '../kit/platform_capabilities.dart';
 import '../kit/platform_kit.dart';
@@ -11,11 +11,13 @@ class PlatformSwitch extends StatelessWidget {
     required this.value,
     required this.onChanged,
     this.semanticLabel,
+    this.overrides = const <Object>[],
   });
 
   final bool value;
   final ValueChanged<bool>? onChanged;
   final String? semanticLabel;
+  final List<Object> overrides;
 
   @override
   Widget build(BuildContext context) {
@@ -31,6 +33,7 @@ class PlatformSwitch extends StatelessWidget {
         value: value,
         onChanged: onChanged,
         semanticLabel: semanticLabel,
+        overrides: overrides,
       ),
     );
   }

@@ -1,6 +1,6 @@
 # 主题、本地化、路由
 
-> **状态：** 归属约定已在 v0.1.0 落地；主题、本地化与路由仍由宿主或 kit 的原生壳负责。`PlatformApp` 不提供应用级主题参数，这是当前版本的边界，也保留为设计基线的后续议题。
+> **安装说明：** 四个包尚未发布，当前通过仓库的 pub workspace 本地使用。
 
 ## 一句话总结
 
@@ -10,7 +10,7 @@ PlatformKit **不做统一的主题系统**。主题由原生壳和原生主题�
 
 ### 为什么没有 `PlatformThemeData`
 
-Material 有 `ThemeData` / `ColorScheme`，Cupertino 有 `CupertinoThemeData`，第三方套件（例如 `harmony_ui`）又有自己的主题 Provider。用一套自定义 token 去覆盖它们，最终会长成一个不完整的 Material 主题引擎，还得持续追着每个原生套件更新。v0.3 的决定是：
+Material 有 `ThemeData` / `ColorScheme`，Cupertino 有 `CupertinoThemeData`，第三方套件（例如 `harmony_ui`）又有自己的主题 Provider。用一套自定义 token 去覆盖它们，既难以保持原生完整外观，也要持续跟随每个原生套件更新。PlatformKit 的取舍是：
 
 - core 不定义主题类型，不读取也不改写宿主主题；
 - 语义组件读取当前所在原生环境已有的主题与系统设置；
@@ -36,11 +36,7 @@ Material 有 `ThemeData` / `ColorScheme`，Cupertino 有 `CupertinoThemeData`，
 
 - `PlatformApp` 交给 kit 的 `PlatformAppShell` 创建原生壳时，使用该壳的原生默认主题与原生能力；
 - 第三方 kit 若需要自己的主题 Provider，可在它的 `PlatformAppShell.buildApp` 实现里安装（例如用 `OhosTheme` 包住原生应用内容）；
-- **应用级主题选项（例如如何给 Material 壳传 `ThemeData`、给 Cupertino 壳传 `CupertinoThemeData`）不在 v0.1.0 的实现范围内**：`PlatformApp` 当前始终使用对应原生壳的默认主题。该问题在[设计基线 §10](../design.md) 中保留为后续设计议题。需要自定义主题的应用应使用 `PlatformHost` 模式。
-
-### 一个需要避免的做法
-
-不要为了统一而给 `PlatformApp` 加一个 `Object? theme`，再在内部用 `is ThemeData` / `is CupertinoThemeData` 判断。这样既没有类型安全，也会把“主题到底归谁”的问题藏进运行时。主题选项要作为明确的设计决策单独评审；下一版会给出方案并在变更记录中说明。
+- **应用级主题选项当前未提供**：`PlatformApp` 使用对应原生壳的默认主题，不能向 Material 壳传 `ThemeData` 或向 Cupertino 壳传 `CupertinoThemeData`。需要自定义应用级主题时，使用 `PlatformHost` 模式，由宿主官方 App 管理主题。
 
 ## 本地化（i18n）
 
@@ -77,7 +73,7 @@ PlatformApp(
 );
 ```
 
-`flutter_localizations` 来自 Flutter SDK，使用上述多语言示例时需在应用的 `pubspec.yaml` 中加入 `flutter_localizations: { sdk: flutter }`；PlatformKit 自身不依赖也不自动引入它。PlatformKit 的示例 Gallery 使用英文界面，未在仓库测试中演示 `flutter_localizations` 依赖。
+`flutter_localizations` 来自 Flutter SDK，使用上述多语言示例时需在应用的 `pubspec.yaml` 中加入 `flutter_localizations: { sdk: flutter }`；PlatformKit 自身不依赖也不自动引入它。
 
 ## 路由
 
@@ -105,24 +101,22 @@ PlatformApp.router(
 
 ### 没有 `PlatformPage` / `PlatformRoute`
 
-首批不提供页面包装器。页面过渡动画、手势返回与 Navigator 栈行为跟随被选中的原生壳；如果你需要为某个 kit 单独定制页面转场，直接写该 kit 的原生 `Page` / `PageRoute`。这与“主题不统一”是同一个边界判断：不把原生导航体系再包一层。
+目前不提供页面包装器。页面过渡动画、手势返回与 Navigator 栈行为跟随被选中的原生壳；如果需要为某个 kit 单独定制页面转场，直接写该 kit 的原生 `Page` / `PageRoute`。PlatformKit 没有在原生导航体系外再包一层。
 
 ## 归属对照表
 
 | 关注点 | `PlatformHost` 模式 | `PlatformApp` 模式 | core 是否定义类型 |
 |---|---|---|---|
-| 颜色、字体、形状、亮暗 | 宿主官方 App / `ThemeData` / `CupertinoThemeData` | kit 的原生壳与原生默认主题；应用级主题选项待确认 | 否 |
+| 颜色、字体、形状、亮暗 | 宿主官方 App / `ThemeData` / `CupertinoThemeData` | kit 的原生壳与原生默认主题；不支持应用级主题参数 | 否 |
 | 第三方主题 Provider | 第三方 kit 的 `PlatformHostWrapper` | 第三方 kit 的 `PlatformAppShell` | 否 |
 | 本地化 delegate 与 locale | 宿主官方 App | `PlatformAppSpec` 传给壳，壳按原生应用处理 | 只传递 Flutter 已有类型 |
 | 路由与页面转场 | 宿主自己的路由配置 | 壳创建的原生 `MaterialApp` / `CupertinoApp` 路由 | 否 |
 | Navigator / Router 实例 | 宿主 | 壳创建后通过共享参数配置 | 否 |
 
-## 相关开放问题
+## 当前边界
 
-以下问题在 v0.1.0 尚未纳入实现范围，保留为后续设计议题：
+- `PlatformApp` 不使用 unified token，也不提供应用级主题参数；需要 `ThemeData` 与 `ThemeMode` 时使用 Host 模式。
+- 第三方 kit 的主题 Provider 需要在 `PlatformAppShell` 或 `PlatformHostWrapper` 中自行安装，并自行跟随宿主亮暗模式。
+- 本地化 delegates 原样传递，不合并、不去重；应用需要显式提供所有所需 delegates。
 
-1. `PlatformApp` 模式如何向每个 kit 传入原生主题选项，既不做统一 token 层，也不镜像所有原生参数；
-2. 切换 `themeMode` 或系统亮暗时，第三方 kit 的 Provider 与壳如何同步；
-3. 本地化 delegates 是否需要由壳合并默认项，以及重复项如何处理（当前原样传递，不合并、不去重）。
-
-完整上下文见[设计基线 v0.3](../design.md)。
+更多定制方式见[自定义与第三方 Kit](extending.md)。

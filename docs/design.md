@@ -1,8 +1,8 @@
 # PlatformKit · v0.3 设计基线：包命名、四包结构、双入口与旧 App 迁移
 
-> 状态：设计基线 v0.3（2026-12-30）。四包实现、Gallery、契约测试与文档已在 `v0.1.0` 落地，**尚未发布到包源**；本文保留为设计决策基线。
+> 状态：设计基线 v0.3（2026-12-30），保留立项时的设计决策与取舍，**不是当前 API 清单**。四包实现已在 `v0.1.0` 落地，尚未发布到包源；当前能力、参数与使用方式以[使用指南](guide/quickstart.md)和代码为准。
 >
-> **实现状态说明（2026-12-30）：** 当前代码以四个发布包 `packages/`、`examples/gallery/` 与 `tool/contract_suite/` 为准。落地时确定的细节包括：首批 `PlatformButtonSpec` / `PlatformTextFieldSpec` 等契约字段；`showPlatformDialog` / `showPlatformActionSheet` 的空 `actions` 同步抛 `ArgumentError`（不是 debug 断言）；`MaterialAppShell` 总是把 `builder` 的内容包在 `Material` 中，`CupertinoAppShell` 不额外添加 Material 祖先；`PlatformApp` 仍不提供应用级主题参数；`PlatformHost` 按 capabilities 顺序应用 `PlatformHostWrapper`；传入的本地化 delegate / locale 列表不做额外合并；`PlatformTextField` 在未传入 `controller` 时内部创建并释放，传入时由调用方释放。第三方 `harmony_ui` 片段仍是未编译示意，不是仓库交付或测试目标。文中的开放问题保留为后续设计议题，当前实现选择见使用指南。
+> **实现状态说明（2026-12-31）：** 当前代码以四个发布包 `packages/`、`examples/gallery/` 与 `tool/contract_suite/` 为准。与本文的初始范围相比，落地版本已扩展为 8 个语义控件（新增 `PlatformCheckbox` 与 `PlatformAppBar`）和 2 个弹层，所有控件与弹层都支持 `overrides` 及对应 `Options`（`transform` 加原生 `build` / `present` 钩子）；本文中“首批 6 个控件”等描述属于历史设计记录。其他已确定细节：`showPlatformDialog` / `showPlatformActionSheet` 的空 `actions` 同步抛 `ArgumentError`；`MaterialAppShell` 总是把 `builder` 的内容包在 `Material` 中，`CupertinoAppShell` 不额外添加 Material 祖先；`PlatformApp` 仍不提供应用级主题参数；`PlatformHost` 按 capabilities 顺序应用 `PlatformHostWrapper`；传入的本地化 delegate / locale 列表不做额外合并；`PlatformTextField` 在未传入 `controller` 时内部创建并释放，传入时由调用方释放。为了直接兼容 `CupertinoPageScaffold.navigationBar`，`PlatformAppBar` 实现了 Flutter SDK 提供的 `ObstructingPreferredSizeWidget` 接口；这是对下文“core 不 import cupertino”边界的唯一实现例外，不引入额外的 UI 包依赖。第三方 `harmony_ui` 片段仍是未编译示意，不是仓库交付或测试目标。文中的开放问题保留为后续设计议题，当前实现选择见使用指南。
 > 本版重点回答三件事：
 >
 > 1. 包怎么命名、目录怎么摆：四个第一方包，其中一个是聚合包；

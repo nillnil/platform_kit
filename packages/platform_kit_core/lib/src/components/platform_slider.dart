@@ -1,4 +1,4 @@
-﻿import 'package:flutter/widgets.dart';
+import 'package:flutter/widgets.dart';
 
 import '../kit/platform_capabilities.dart';
 import '../kit/platform_kit.dart';
@@ -16,6 +16,7 @@ class PlatformSlider extends StatelessWidget {
     this.onChangeStart,
     this.onChangeEnd,
     this.semanticLabel,
+    this.overrides = const <Object>[],
   });
 
   final double value;
@@ -26,6 +27,7 @@ class PlatformSlider extends StatelessWidget {
   final ValueChanged<double>? onChangeStart;
   final ValueChanged<double>? onChangeEnd;
   final String? semanticLabel;
+  final List<Object> overrides;
 
   @override
   Widget build(BuildContext context) {
@@ -56,6 +58,7 @@ class PlatformSlider extends StatelessWidget {
         onChangeStart: onChangeStart,
         onChangeEnd: onChangeEnd,
         semanticLabel: semanticLabel,
+        overrides: overrides,
       ),
     );
   }

@@ -1,12 +1,16 @@
 # 自定义与第三方 Kit
 
-> **状态：** core 的扩展契约（`PlatformKit`、能力接口、`resolve` / `fallback`、`PlatformHostWrapper`、`PlatformAppShell`）已在 v0.1.0 实现，替换内置 kit 的单个能力、解析覆盖、缺失能力等路径有共享测试覆盖。下文 `harmony_ui` 相关片段是第三方接入示意，**未编译、不在仓库交付或测试范围内**；仓库内没有 Harmony 适配包。
+PlatformKit 的扩展分三层，按影响范围选择：
 
-PlatformKit 的扩展性集中在三个边界：**平台归属可覆盖、单个组件能力可替换、第三方 kit 只依赖 core 契约**。改动都在装配层或 kit 层完成，语义组件、业务页面不跟着写条件分支。
+| 需要改变什么 | 使用方式 |
+|---|---|
+| 个别调用点的文案、参数或外观 | 传入 `overrides`，见[overrides 定制单个组件](components.md#overrides-定制单个组件) |
+| 整个应用统一替换某个控件、弹层或 App 壳 | 组装自己的 `PlatformKit`，替换对应能力，见下文“替换单个能力” |
+| 接入全新的平台（例如 HarmonyOS） | 编写只依赖 core 的第三方 kit 包 |
 
 ## 改变平台归属
 
-core 的预设是：iOS / macOS → Cupertino；Android / Windows / Linux / Fuchsia → Material；Web 跟随浏览器宿主 OS。`resolve` 与 `fallback` 会覆盖它：
+core 的预设是：iOS / macOS → Cupertino；Android / Windows / Linux / Fuchsia → Material；Web 跟随浏览器宿主系统。`resolve` 与 `fallback` 用来处理例外：
 
 ```dart
 import 'package:flutter/foundation.dart' show TargetPlatform;
@@ -30,16 +34,16 @@ PlatformApp(
 );
 ```
 
-要点：
+- `resolve` 返回非空 kit 时直接使用；返回 `null` 才继续走预设。
+- 预设未命中时使用 `fallback`，再否则使用唯一的 kit；都处理不了时抛 `StateError`，并在消息中说明候选 kit 与解析到的环境。
+- iOS / macOS 默认用 Cupertino、Android 等默认用 Material，通常不需要配置 `resolve`。
+- Web 没有独立的 `TargetPlatform` 枚举值；`env.isWeb` 可作为自定义规则的标记。
 
-- `resolve` 返回值非空时直接使用，不再查预设；返回 `null` 才继续走预设。
-- `fallback` 是预设未命中时使用的 kit；随后才是“只有一个 kit 就用它”的规则。如果都处理不了，会抛带诊断信息的 `StateError`。
-- iOS / macOS 默认用 Cupertino、Android 等默认用 Material，不需要写这些判断；`resolve` 只用于**例外**，不是每个应用都必须配置。
-- Web 没有独立的 `TargetPlatform` 枚举值，`env.isWeb` 只作为可供自定义规则使用的标记。
+完整选择顺序见[App 与 Host 入口](app-and-host.md)。
 
-## 替换内置 kit 的单个组件
+## 替换内置 kit 的单个能力
 
-假设公司已经有一套统一的 Cupertino 风格按钮，只想替换按钮，开关、输入框等继续用内置实现。做法是把新的 `PlatformKit` 组装出来，沿用 `cupertino` 这个 id——这样 iOS / macOS 的预设仍会命中它：
+假设公司已有统一的 Cupertino 风格按钮，只想替换按钮，其他能力继续使用内置实现。可以组装一个沿用 `cupertino` id 的 `PlatformKit`，让平台预设继续命中它：
 
 ```dart
 import 'package:platform_kit_core/kit.dart';
@@ -48,9 +52,8 @@ import 'package:platform_kit/platform_kit.dart';
 PlatformKit buildCompanyCupertinoKit() {
   final base = const CupertinoKit();
   return PlatformKit(
-    id: base.id, // PlatformKitId.cupertino：继续被预设命中。
+    id: base.id, // PlatformKitId.cupertino。
     capabilities: [
-      // 去掉内置按钮能力，换成公司的实现；其余能力原样保留。
       ...base.capabilities.where((c) => c is! PlatformButtonBuilder),
       const CompanyCupertinoButtonBuilder(),
     ],
@@ -63,47 +66,86 @@ PlatformApp(
 );
 ```
 
-上面的 `CompanyCupertinoButtonBuilder` 是假设的业务实现，这里只展示组合方式；实际替换时需实现 `PlatformButtonBuilder` 的 `buildButton(context, spec)`。
+`CompanyCupertinoButtonBuilder` 需要实现 `PlatformButtonBuilder` 的 `buildButton(BuildContext context, PlatformButtonSpec spec)`，内部可以使用任意公司组件或原生控件。页面与语义组件不感知这次替换。
 
-内置的 8 个具体能力实现（每个 kit 6 个 Builder 与 2 个 Presenter）从对应 kit 入口和 `package:platform_kit/platform_kit.dart` 公开导出，均为 `final`，可以直接实例化、包装到新 kit 或单独调用；`src/` 下的其他辅助类仍属于内部实现，不承诺稳定 API。
+约定：
 
-三点约定：
+1. **同一个 `PlatformKitId` 在 `kits` 中最多出现一次。** 重复 id 会抛 `ArgumentError`。上面的写法是替换能力列表，不是把新 kit 追加到 `CupertinoKit()` 后面。
+2. **保留其余能力。** 上面的列表保留了 `CupertinoAppShell`、其他控件 Builder 与弹层 Presenter，因此 `PlatformApp` 与 `PlatformHost` 都能继续使用这个 kit。完全自定义拼装的 kit 如果要用 `PlatformApp`，需要提供 `PlatformAppShell`；Host 模式则可以不带 App 壳。
+3. **按需支持 `overrides`。** 自定义 Builder 可以从 `spec.overrides` 读取并应用自己的 Options，见下一节。第一方 kit 的每个 Builder / Presenter 都实现了这个约定。
 
-1. **不要同时保留原 kit 与同 id 的新 kit。** `kits` 里每个 `PlatformKitId` 最多出现一次，重复 id 会抛 `ArgumentError`。上面是“替换列表”，不是把新 kit 追加到包含 `CupertinoKit()` 的列表后面。
-2. **自定义 Builder 仍要实现 core 的契约。** `CompanyCupertinoButtonBuilder` 实现 `PlatformButtonBuilder`（签名见设计基线 §7），内部可以使用任意公司组件或原生控件；页面和语义组件不感知这次替换。
-3. **保留其他能力，包括 `CupertinoAppShell`。** 因为只过滤了按钮能力，`PlatformApp` 仍能用这个 kit 构建 `CupertinoApp`。如果是完全自定义拼装的 kit，想用 `PlatformApp` 就需要自己补上 `AppShell` 能力。
+每个第一方 kit 公开导出 10 个具体能力实现（8 个控件 Builder、2 个弹层 Presenter）、`*AppShell` 与 10 个具体 Options 类；聚合包也会重导出这些类型。`src/` 下的其他辅助类属于内部实现，不承诺稳定 API。
 
-如果只想给个别页面换按钮，不需要组装新 kit；直接在那个页面用原生按钮或公司组件即可（见下文“逃生口”）。
+### 为自定义能力增加 Options
 
-## 第三方示例：`platform_kit_harmony`（非交付）
+如果需要为第三方控件提供与第一方一致的局部定制，可以为它定义专用 Options，并在 Builder 中应用：
 
-下面用 `harmony_ui` 举例说明第三方 kit 如何接入，**本仓库不提供、不维护、不测试第一方 Harmony 实现**。示例依据 `harmony_ui` 0.6.5 的公开 API（`OhosTheme`、`OhosThemeData`）编写，属于设计示意，不是可运行代码；实际适配包需要跟随该库版本验证。
+```dart
+// 在第三方 kit 包中。
+final class HarmonyButtonOptions extends PlatformButtonOptions {
+  const HarmonyButtonOptions({super.transform, this.build});
+
+  final Widget Function(
+    BuildContext context,
+    PlatformButtonSpec spec,
+    Widget defaultButton,
+  )? build;
+}
+
+final class HarmonyButtonBuilder implements PlatformButtonBuilder {
+  const HarmonyButtonBuilder();
+
+  @override
+  Widget buildButton(BuildContext context, PlatformButtonSpec spec) {
+    final HarmonyButtonOptions? options =
+        findPlatformOptions<HarmonyButtonOptions>(spec.overrides);
+    spec = options?.transform?.call(spec) ?? spec;
+    final Widget result = OhosButton(
+      onPressed: spec.loading ? null : spec.onPressed,
+      child: Text(spec.label),
+    );
+    return options?.build?.call(context, spec, result) ?? result;
+  }
+}
+```
+
+约定与第一方 kit 一致：
+
+- 用 `findPlatformOptions<T>(spec.overrides)` 查找当前 kit 能识别的第一个 Options；无法识别的 Options 自然被忽略。
+- 先应用 `transform`，再把变换后的 Spec 传给默认实现与 `build` / `present` 钩子。
+- `build` 返回的 Widget 应保持控件原有的语义与交互；弹层 `present` 的返回类型必须是 `Future<T?>`。
+- 如果自定义能力选择不支持 `overrides`，其他 kit 的 Options 不应导致错误；可以安全忽略 `spec.overrides`。
+
+## 第三方示例：`platform_kit_harmony`
+
+下面的 `harmony_ui` 片段用于说明第三方 kit 的接入方式；仓库不提供、维护或测试第一方 Harmony 实现，具体控件 API 以实际采用的第三方 UI 包版本为准。
 
 ### 包独立，只依赖 core 与自己的原生 UI
 
-第三方包例如 `platform_kit_harmony`：依赖 `platform_kit_core` 与 `harmony_ui`，**不依赖** `platform_kit`、`platform_kit_material` 或 `platform_kit_cupertino`。这样它不需要带入不使用的第一方实现，core 也不需要反向认识 Harmony。
+第三方包例如 `platform_kit_harmony` 依赖 `platform_kit_core` 与 `harmony_ui`，不依赖 `platform_kit` 或两个第一方适配包。这样使用方可以只带入需要的实现，core 也不需要认识 Harmony。
 
-典型结构（示意）：
+典型结构：
 
 ```text
 platform_kit_harmony/
 ├─ pubspec.yaml
 └─ lib/
-   ├─ platform_kit_harmony.dart     # export core + HarmonyKit + resolveHarmony
+   ├─ platform_kit_harmony.dart     # 导出 core 与本包的 kit / resolve 函数
    └─ src/
       ├─ harmony_kit.dart
       ├─ harmony_app_shell.dart
       ├─ harmony_host_theme.dart
       ├─ harmony_platform.dart
-      └─ capabilities/              # 6 个 Builder + 2 个 Presenter 实现
+      ├─ harmony_options.dart
+      └─ capabilities/              # 8 个 Builder + 2 个 Presenter
 ```
 
-### 声明自己的 kit id 与能力
+### 声明第三方 kit 与能力
 
-core 只内置 `material`、`cupertino` 两个预设 id；`ohos` 由第三方包声明，所以默认需要通过 `resolve` 显式选中（或复用内置 id 并承担对应预设责任）：
+core 只内置 `material`、`cupertino` 两个预设 id。第三方包可以声明自己的 id（例如 `ohos`），再通过 `resolve` 显式选中；也可以复用内置 id，并承担该 id 在所有平台上的预设行为。
 
 ```dart
-// 第三方包：lib/src/harmony_kit.dart（示意，未编译）
+// 第三方包内示意。
 import 'package:flutter/widgets.dart';
 import 'package:harmony_ui/harmony_ui.dart';
 import 'package:platform_kit_core/kit.dart';
@@ -115,14 +157,16 @@ final class HarmonyKit extends PlatformKit {
       : super(
           id: harmonyKitId,
           capabilities: const [
-            HarmonyAppShell(),        // 用 PlatformApp 时需要
-            HarmonyHostTheme(),       // 用 PlatformHost 时需要原生 Provider 包装
+            HarmonyAppShell(),           // 使用 PlatformApp 时需要。
+            HarmonyHostTheme(),          // 使用 PlatformHost 时安装原生 Provider。
             HarmonyButtonBuilder(),
             HarmonyIconButtonBuilder(),
             HarmonyTextFieldBuilder(),
             HarmonySwitchBuilder(),
             HarmonySliderBuilder(),
+            HarmonyCheckboxBuilder(),
             HarmonyActivityIndicatorBuilder(),
+            HarmonyAppBarBuilder(),
             HarmonyDialogPresenter(),
             HarmonyActionSheetPresenter(),
           ],
@@ -130,41 +174,26 @@ final class HarmonyKit extends PlatformKit {
 }
 ```
 
-能力实现与第一方 kit 同构。比如按钮 Builder 只是把 `PlatformButtonSpec` 映射到 `OhosButton`：
+要完整承接现有语义页面，一个 kit 通常需要提供 8 个控件 Builder 与 2 个弹层 Presenter；`AppShell` 用于 `PlatformApp`，`HostWrapper` 用于 Host 模式下安装第三方主题或状态 Provider。能力接口和 Spec 都从 `package:platform_kit_core/kit.dart` 导入。
+
+第三方包可以提供解析函数。如何识别 HarmonyOS 由它自己决定：
 
 ```dart
-// 示意：具体用哪个控件、如何映射变体，由第三方适配包决定。
-final class HarmonyButtonBuilder implements PlatformButtonBuilder {
-  const HarmonyButtonBuilder();
-
-  @override
-  Widget buildButton(BuildContext context, PlatformButtonSpec spec) {
-    return OhosButton(
-      onPressed: spec.onPressed,
-      child: Text(spec.label),
-    );
-  }
-}
-```
-
-第三方包再提供一个解析函数；怎么识别 HarmonyOS 由它自己决定（Flutter 的 Harmony 分支、设备信息或宿主显式标记等）。core 只约定 `resolve(PlatformEnvironment)` 的签名，`PlatformEnvironment` 只含 `platform` 与 `isWeb`：
-
-```dart
-// 第三方包：lib/src/harmony_platform.dart（示意）
 PlatformKit? resolveHarmony(PlatformEnvironment env) {
-  if (isHarmonyEnvironment(env)) return const HarmonyKit();
+  if (isHarmonyEnvironment(env)) {
+    return const HarmonyKit();
+  }
   return null;
 }
 ```
 
-其中 `isHarmonyEnvironment` 是适配包自己的检测逻辑。使用方在入口里把 `const HarmonyKit()` 加入 `kits`，并传入 `resolve: resolveHarmony`；如果想在所有平台都用 Harmony，也可以只传一个 Harmony kit，此时单 kit 规则会选中它。
+使用方把 `const HarmonyKit()` 加入 `kits`，并传入 `resolve: resolveHarmony`；如果应用只面向 Harmony，也可以只传这一个 kit，由单 kit 规则选中。
 
-### Host 模式的 Provider 包装
+### Host 模式的主题 Provider
 
-`harmony_ui` 的控件依赖 `OhosTheme` 提供的设计 token，但 `OhosTheme` 是普通 InheritedWidget，可以放在任意子树中，不需要包在真正的 App 壳之外。因此把它做成 `PlatformHostWrapper` 能力，由 `PlatformHost` 包在 Navigator 外：
+如果 `harmony_ui` 的控件依赖普通 InheritedWidget 形式的 `OhosTheme`，可以把它做成 `PlatformHostWrapper`，由 `PlatformHost` 包在路由子树外：
 
 ```dart
-// 示意：第一版跟随系统亮暗；实际适配包可按应用的 ThemeMode 选择主题。
 final class HarmonyHostTheme implements PlatformHostWrapper {
   const HarmonyHostTheme();
 
@@ -181,60 +210,44 @@ final class HarmonyHostTheme implements PlatformHostWrapper {
 }
 ```
 
-这样已有的 `MaterialApp` 不需要把主题或本地化交给 Harmony 适配包，`PlatformHost` 会自动应用 provider。当前实现按 kit 的 `capabilities` 声明顺序调用 `PlatformHostWrapper.wrapHost`，多个包装能力会依次包裹路由子树。
+`PlatformHost` 按 kit 的 `capabilities` 顺序依次应用 `PlatformHostWrapper.wrapHost`。宿主 App 仍然拥有自己的 `MaterialApp`、路由与主题。
 
 ### App 模式的壳能力
 
-如果希望 `PlatformApp` 也能选择 Harmony，第三方 kit 需要实现 `PlatformAppShell`：
+希望 `PlatformApp` 也能选择 Harmony 时，第三方 kit 需要实现 `PlatformAppShell`：
 
 ```dart
-// 签名示意，未实现。
 final class HarmonyAppShell implements PlatformAppShell {
   const HarmonyAppShell();
 
   @override
   Widget buildApp(BuildContext context, PlatformAppSpec spec) {
-    // 1. 按 spec.routerConfig 是否为空，构建普通或 Router 模式的 App 壳；
-    // 2. 把 spec 的 home、routes、title、本地化等共享字段传给该壳；
-    // 3. 在壳内部安装 OhosTheme（按亮暗或自己维护的选项选择 OhosThemeData）。
-    throw UnimplementedError('由第三方适配包实现');
+    // 按 spec.routerConfig 是否为空构建普通或 Router 模式的 App 壳；
+    // 把 home、routes、title、本地化等共享字段传给该壳；
+    // 在壳内安装 OhosTheme。
+    throw UnimplementedError('由第三方适配包提供实现');
   }
 }
 ```
 
-如果第三方 kit 只面向 Host 模式，可以省略 `PlatformAppShell`；应用误用 `PlatformApp` 时会得到 `PlatformCapabilityMissing`，错误会指出 kit id 与缺失的能力类型，而不会静默退回 Material 或 Cupertino。
-
-> 说明：以上 Harmony 片段中的 `OhosTheme`、`OhosThemeData`、`OhosButton` 来自第三方 `harmony_ui` 的公开 API，示例并未经过本设计文档的编译验证。`harmony_ui` 的版本变化由实际适配包跟进；core 不为它增加任何特殊类型。
+只面向 Host 模式的第三方 kit 可以省略 `PlatformAppShell`。如果应用对这类 kit 使用 `PlatformApp`，会得到 `PlatformCapabilityMissing`，错误消息包含 kit id 与缺失能力类型，不会退回 Material 或 Cupertino。
 
 ## 新增自己的语义组件
 
-如果业务里反复出现某个模式（例如头像），并且确定要跨 kit 表达，才值得往 core 添加语义。步骤固定：
+只有当某个模式反复出现，并且能用一组语义在两套以上 kit 中一致表达时，才值得向 core 增加组件：
 
-1. 在 core 定义 `PlatformAvatar`、`PlatformAvatarSpec`（如 `image`、`initials`、`size`）与能力契约 `PlatformAvatarBuilder`。
-2. `PlatformAvatar.build` 只做三件事：取当前 kit → 取 `PlatformAvatarBuilder` 能力 → 缺失时抛 `PlatformCapabilityMissing`，否则调用 `buildAvatar(context, spec)`。
-3. 在 `platform_kit_material`、`platform_kit_cupertino` 分别实现能力并加入各自 kit 的 capabilities。
-4. 在共享契约测试中加入该控件在两种环境下的语义断言。
-5. 发版前评估：这是不是应该留在业务里？如果只有一个 kit 能实现，或两个 kit 的行为差异无法用同一组语义说清楚，就不要放进 core。
+1. 在 core 定义 `PlatformAvatar`、`PlatformAvatarSpec` 与 `PlatformAvatarBuilder`，以及可选的 `PlatformAvatarOptions extends PlatformComponentOptions<PlatformAvatarSpec>`。
+2. `PlatformAvatar.build` 从 `PlatformKitScope.of(context)` 取 kit 与能力；缺失时它自动抛 `PlatformCapabilityMissing`。
+3. 在两个第一方 kit 中实现 Builder，查找并应用 `PlatformAvatarOptions`，再把 Builder 加入各自 kit 的 `capabilities`。
+4. 在共享契约测试中加入两种环境下的语义、可访问性与 `overrides` 断言。
+5. 判断这个组件是否真的适合跨 kit：只有单个 kit 能实现，或两端行为差异无法用同一组语义说明时，留在业务层或原生控件更合适。
 
-第三方 kit 可以按需实现新契约；在实现之前，调用该语义组件会明确报错，而不会悄悄换成 Material 或 Cupertino 控件。
+第三方 kit 未实现某个新能力时，调用该语义组件会明确抛 `PlatformCapabilityMissing`，不会静默换成其他 kit。
 
-## 逃生口与边界
+## 语义组件与原生控件的边界
 
-同一个页面可以同时使用语义组件与原生控件：
-
-```dart
-Column(
-  children: [
-    PlatformButton(label: '保存', onPressed: save),
-    // 需求必须使用 Material 三段式按钮或 Cupertino 原生搜索栏时，直接使用原生控件。
-    SegmentedButton<String>(/* ... */),
-    CupertinoSearchTextField(/* ... */),
-  ],
-);
-```
-
-如果某个页面确实需要按平台选择原生控件，在该页面内显式判断是允许的；把这类分支收敛在少数页面，不要让它们扩散到公共业务层。边界是：
-
-- **core 不依赖任何 UI 套件**（包括 Material / Cupertino 的适配实现与第三方 UI 包）；
-- **kit 不反向依赖聚合包**；
-- **语义层不追求统一 Flutter 全部原生能力**，只覆盖高频、跨 kit 能达成一致的共性。
+- **core 不依赖任何 UI 适配包**，只依赖 Flutter SDK。
+- **适配包不依赖聚合包**，两个第一方适配包互不依赖。
+- **第三方 kit 只依赖 core 与自己的原生 UI 包**。
+- 局部样式与行为优先用 `overrides`；需要统一替换能力时才组装自定义 kit。
+- 语义层覆盖高频共性，不镜像 Flutter 的全部原生参数。特殊页面可以在收敛的分支中使用原生组件。

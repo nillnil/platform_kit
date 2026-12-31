@@ -1,5 +1,7 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:platform_kit_core/kit.dart';
+
+import '../material_options.dart';
 
 /// Material implementation of [PlatformDialogPresenter].
 final class MaterialDialogPresenter implements PlatformDialogPresenter {
@@ -10,12 +12,18 @@ final class MaterialDialogPresenter implements PlatformDialogPresenter {
     BuildContext context,
     PlatformDialogSpec<T> spec,
   ) {
+    final MaterialDialogOptions<T>? options =
+        findPlatformOptions<MaterialDialogOptions<T>>(spec.overrides);
+    spec = options?.transform?.call(spec) ?? spec;
     if (spec.actions.isEmpty) {
       throw ArgumentError.value(
         spec.actions,
         'actions',
         'showPlatformDialog 至少需要一个 PlatformAction',
       );
+    }
+    if (options?.present != null) {
+      return options!.present!(context, spec);
     }
     return showDialog<T>(
       context: context,

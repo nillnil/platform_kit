@@ -12,10 +12,13 @@ package instead of importing core directly. Kit authors import the narrower
 - Platform resolution with `resolvePlatformKit` and `PlatformEnvironment`.
 - The `PlatformKit` capability container and the `PlatformCapabilityMissing`
   error type.
-- Six semantic controls: `PlatformButton`, `PlatformIconButton`,
-  `PlatformTextField`, `PlatformSwitch`, `PlatformSlider`, and
-  `PlatformActivityIndicator`.
-- Overlay helpers `showPlatformDialog` and `showPlatformActionSheet`.
+- Eight semantic controls: `PlatformButton`, `PlatformIconButton`,
+  `PlatformTextField`, `PlatformSwitch`, `PlatformSlider`, `PlatformCheckbox`,
+  `PlatformActivityIndicator`, and `PlatformAppBar`.
+- `overrides` on every semantic control and both overlays, using the ten core
+  `Platform*Options` classes (`transform` plus native hooks).
+- Overlay helpers `showPlatformDialog` and `showPlatformActionSheet`, including
+  return values, disabled actions, and barrier dismissal.
 - The `PlatformApp` / `PlatformApp.router` application shell entry and the
   `PlatformHost` integration entry for existing applications.
 

@@ -1,8 +1,10 @@
-﻿import 'package:platform_kit_core/kit.dart';
+import 'package:platform_kit_core/kit.dart';
 
 import 'capabilities/material_activity_indicator_builder.dart';
 import 'capabilities/material_action_sheet_presenter.dart';
+import 'capabilities/material_app_bar_builder.dart';
 import 'capabilities/material_button_builder.dart';
+import 'capabilities/material_checkbox_builder.dart';
 import 'capabilities/material_dialog_presenter.dart';
 import 'capabilities/material_icon_button_builder.dart';
 import 'capabilities/material_slider_builder.dart';
@@ -25,6 +27,8 @@ class MaterialKit extends PlatformKit {
           MaterialActivityIndicatorBuilder(),
           MaterialDialogPresenter(),
           MaterialActionSheetPresenter(),
+          MaterialAppBarBuilder(),
+          MaterialCheckboxBuilder(),
         ],
       );
 }

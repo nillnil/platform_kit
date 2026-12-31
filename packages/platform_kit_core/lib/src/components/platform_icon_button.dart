@@ -1,4 +1,4 @@
-﻿import 'package:flutter/widgets.dart';
+import 'package:flutter/widgets.dart';
 
 import '../foundation/platform_types.dart';
 import '../kit/platform_capabilities.dart';
@@ -15,6 +15,7 @@ class PlatformIconButton extends StatelessWidget {
     this.variant = PlatformButtonVariant.plain,
     this.size = PlatformControlSize.medium,
     this.loading = false,
+    this.overrides = const <Object>[],
   });
 
   final Widget icon;
@@ -23,6 +24,7 @@ class PlatformIconButton extends StatelessWidget {
   final PlatformButtonVariant variant;
   final PlatformControlSize size;
   final bool loading;
+  final List<Object> overrides;
 
   @override
   Widget build(BuildContext context) {
@@ -41,6 +43,7 @@ class PlatformIconButton extends StatelessWidget {
         variant: variant,
         size: size,
         loading: loading,
+        overrides: overrides,
       ),
     );
   }

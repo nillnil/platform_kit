@@ -1,4 +1,4 @@
-﻿import 'package:flutter/widgets.dart';
+import 'package:flutter/widgets.dart';
 
 import '../foundation/platform_types.dart';
 import '../kit/platform_capabilities.dart';
@@ -16,6 +16,7 @@ Future<T?> showPlatformDialog<T>({
   String? message,
   required List<PlatformAction<T>> actions,
   bool barrierDismissible = true,
+  List<Object> overrides = const <Object>[],
 }) {
   if (actions.isEmpty) {
     throw ArgumentError.value(
@@ -37,6 +38,7 @@ Future<T?> showPlatformDialog<T>({
       message: message,
       actions: actions,
       barrierDismissible: barrierDismissible,
+      overrides: overrides,
     ),
   );
 }
@@ -52,6 +54,7 @@ Future<T?> showPlatformActionSheet<T>({
   String? message,
   required List<PlatformAction<T>> actions,
   bool barrierDismissible = true,
+  List<Object> overrides = const <Object>[],
 }) {
   if (actions.isEmpty) {
     throw ArgumentError.value(
@@ -73,6 +76,7 @@ Future<T?> showPlatformActionSheet<T>({
       message: message,
       actions: actions,
       barrierDismissible: barrierDismissible,
+      overrides: overrides,
     ),
   );
 }

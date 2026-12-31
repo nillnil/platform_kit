@@ -1,5 +1,7 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:platform_kit_core/kit.dart';
+
+import '../material_options.dart';
 
 /// Material implementation of [PlatformTextFieldBuilder].
 final class MaterialTextFieldBuilder implements PlatformTextFieldBuilder {
@@ -7,7 +9,10 @@ final class MaterialTextFieldBuilder implements PlatformTextFieldBuilder {
 
   @override
   Widget buildTextField(BuildContext context, PlatformTextFieldSpec spec) {
-    return TextField(
+    final MaterialTextFieldOptions? options =
+        findPlatformOptions<MaterialTextFieldOptions>(spec.overrides);
+    spec = options?.transform?.call(spec) ?? spec;
+    final Widget field = TextField(
       controller: spec.controller,
       focusNode: spec.focusNode,
       enabled: spec.enabled,
@@ -25,5 +30,6 @@ final class MaterialTextFieldBuilder implements PlatformTextFieldBuilder {
         border: const OutlineInputBorder(),
       ),
     );
+    return options?.build?.call(context, spec, field) ?? field;
   }
 }

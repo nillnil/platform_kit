@@ -110,6 +110,26 @@ final class _SheetRecorder implements PlatformActionSheetPresenter {
   }
 }
 
+final class _AppBarRecorder implements PlatformAppBarBuilder {
+  final List<PlatformAppBarSpec> specs = <PlatformAppBarSpec>[];
+
+  @override
+  Widget buildAppBar(BuildContext context, PlatformAppBarSpec spec) {
+    specs.add(spec);
+    return const SizedBox.shrink();
+  }
+}
+
+final class _CheckboxRecorder implements PlatformCheckboxBuilder {
+  final List<PlatformCheckboxSpec> specs = <PlatformCheckboxSpec>[];
+
+  @override
+  Widget buildCheckbox(BuildContext context, PlatformCheckboxSpec spec) {
+    specs.add(spec);
+    return const SizedBox.shrink();
+  }
+}
+
 void main() {
   testWidgets(
     'semantic components forward complete specs to every capability',
@@ -122,6 +142,8 @@ void main() {
       final _IndicatorRecorder indicators = _IndicatorRecorder();
       final _DialogRecorder dialogs = _DialogRecorder();
       final _SheetRecorder sheets = _SheetRecorder();
+      final _AppBarRecorder appBars = _AppBarRecorder();
+      final _CheckboxRecorder checkboxes = _CheckboxRecorder();
       final PlatformKit kit = PlatformKit(
         id: const PlatformKitId('recording-kit'),
         capabilities: <Object>[
@@ -133,6 +155,8 @@ void main() {
           indicators,
           dialogs,
           sheets,
+          appBars,
+          checkboxes,
         ],
       );
 
@@ -151,6 +175,7 @@ void main() {
       final List<double> sliderEnds = <double>[];
       String? dialogResult;
       String? sheetResult;
+      final List<bool?> checkboxChanges = <bool?>[];
 
       await tester.pumpWidget(
         MaterialApp(
@@ -213,6 +238,22 @@ void main() {
                         const PlatformActivityIndicator(
                           size: PlatformControlSize.large,
                           semanticLabel: 'Loading',
+                        ),
+                        PlatformAppBar(
+                          title: 'Details',
+                          leading: const Text('L'),
+                          actions: const <Widget>[Text('A')],
+                          centerTitle: false,
+                          automaticallyImplyLeading: false,
+                          backgroundColor: Colors.amber,
+                          foregroundColor: Colors.black,
+                        ),
+                        PlatformCheckbox(
+                          value: null,
+                          tristate: true,
+                          onChanged: checkboxChanges.add,
+                          activeColor: Colors.green,
+                          semanticLabel: 'Partial selection',
                         ),
                         PlatformButton(
                           label: 'Open dialog',
@@ -322,6 +363,24 @@ void main() {
       final PlatformActivityIndicatorSpec indicator = indicators.specs.single;
       expect(indicator.size, PlatformControlSize.large);
       expect(indicator.semanticLabel, 'Loading');
+
+      final PlatformAppBarSpec appBar = appBars.specs.single;
+      expect(appBar.title, 'Details');
+      expect((appBar.leading! as Text).data, 'L');
+      expect((appBar.actions.single as Text).data, 'A');
+      expect(appBar.centerTitle, isFalse);
+      expect(appBar.automaticallyImplyLeading, isFalse);
+      expect(appBar.backgroundColor, Colors.amber);
+      expect(appBar.foregroundColor, Colors.black);
+
+      final PlatformCheckboxSpec checkbox = checkboxes.specs.single;
+      expect(checkbox.value, isNull);
+      expect(checkbox.tristate, isTrue);
+      expect(checkbox.onChanged, isNotNull);
+      expect(checkbox.activeColor, Colors.green);
+      expect(checkbox.semanticLabel, 'Partial selection');
+      checkbox.onChanged!(true);
+      expect(checkboxChanges, <bool?>[true]);
 
       await tester.tap(find.text('Open dialog'));
       await tester.pumpAndSettle();

@@ -1,5 +1,7 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:platform_kit_core/kit.dart';
+
+import '../material_options.dart';
 
 /// Material implementation of [PlatformActionSheetPresenter].
 final class MaterialActionSheetPresenter
@@ -11,12 +13,18 @@ final class MaterialActionSheetPresenter
     BuildContext context,
     PlatformActionSheetSpec<T> spec,
   ) {
+    final MaterialActionSheetOptions<T>? options =
+        findPlatformOptions<MaterialActionSheetOptions<T>>(spec.overrides);
+    spec = options?.transform?.call(spec) ?? spec;
     if (spec.actions.isEmpty) {
       throw ArgumentError.value(
         spec.actions,
         'actions',
         'showPlatformActionSheet 至少需要一个 PlatformAction',
       );
+    }
+    if (options?.present != null) {
+      return options!.present!(context, spec);
     }
     return showModalBottomSheet<T>(
       context: context,

@@ -1,12 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:platform_kit_core/kit.dart';
 
+import '../material_options.dart';
+
 /// Material implementation of [PlatformIconButtonBuilder].
 final class MaterialIconButtonBuilder implements PlatformIconButtonBuilder {
   const MaterialIconButtonBuilder();
 
   @override
   Widget buildIconButton(BuildContext context, PlatformIconButtonSpec spec) {
+    final MaterialIconButtonOptions? options =
+        findPlatformOptions<MaterialIconButtonOptions>(spec.overrides);
+    spec = options?.transform?.call(spec) ?? spec;
     final ColorScheme colors = Theme.of(context).colorScheme;
     final bool enabled = spec.onPressed != null && !spec.loading;
     final double touchSize = switch (spec.size) {
@@ -58,7 +63,7 @@ final class MaterialIconButtonBuilder implements PlatformIconButtonBuilder {
             child: spec.icon,
           );
 
-    return Semantics(
+    final Widget result = Semantics(
       label: spec.label,
       button: true,
       enabled: enabled,
@@ -73,5 +78,6 @@ final class MaterialIconButtonBuilder implements PlatformIconButtonBuilder {
         ),
       ),
     );
+    return options?.build?.call(context, spec, result) ?? result;
   }
 }

@@ -1,4 +1,4 @@
-﻿import 'package:flutter/services.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../kit/platform_capabilities.dart';
@@ -26,6 +26,7 @@ class PlatformTextField extends StatefulWidget {
     this.textInputAction,
     this.onChanged,
     this.onSubmitted,
+    this.overrides = const <Object>[],
   });
 
   final TextEditingController? controller;
@@ -41,6 +42,7 @@ class PlatformTextField extends StatefulWidget {
   final TextInputAction? textInputAction;
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
+  final List<Object> overrides;
 
   @override
   State<PlatformTextField> createState() => _PlatformTextFieldState();
@@ -133,6 +135,7 @@ class _PlatformTextFieldState extends State<PlatformTextField> {
         textInputAction: widget.textInputAction,
         onChanged: widget.onChanged,
         onSubmitted: widget.onSubmitted,
+        overrides: widget.overrides,
       ),
     );
   }

@@ -1,12 +1,17 @@
 import 'package:flutter/cupertino.dart';
 import 'package:platform_kit_core/kit.dart';
 
+import '../cupertino_options.dart';
+
 /// Cupertino implementation of [PlatformTextFieldBuilder].
 final class CupertinoTextFieldBuilder implements PlatformTextFieldBuilder {
   const CupertinoTextFieldBuilder();
 
   @override
   Widget buildTextField(BuildContext context, PlatformTextFieldSpec spec) {
+    final CupertinoTextFieldOptions? options =
+        findPlatformOptions<CupertinoTextFieldOptions>(spec.overrides);
+    spec = options?.transform?.call(spec) ?? spec;
     final CupertinoThemeData theme = CupertinoTheme.of(context);
     final Color fillColor = CupertinoDynamicColor.resolve(
       CupertinoColors.tertiarySystemFill,
@@ -46,48 +51,49 @@ final class CupertinoTextFieldBuilder implements PlatformTextFieldBuilder {
       ),
     );
 
-    if (spec.label == null && !hasError) {
-      return field;
-    }
-    final Widget content = Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        if (spec.label != null) ...<Widget>[
-          Padding(
-            padding: const EdgeInsets.only(bottom: 6),
-            child: ExcludeSemantics(
-              child: Text(
-                spec.label!,
-                style: theme.textTheme.textStyle.copyWith(
-                  fontSize: 14,
-                  color: labelColor,
+    Widget result = field;
+    if (spec.label != null || hasError) {
+      final Widget content = Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          if (spec.label != null) ...<Widget>[
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: ExcludeSemantics(
+                child: Text(
+                  spec.label!,
+                  style: theme.textTheme.textStyle.copyWith(
+                    fontSize: 14,
+                    color: labelColor,
+                  ),
                 ),
               ),
             ),
-          ),
-        ],
-        field,
-        if (hasError) ...<Widget>[
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: ExcludeSemantics(
-              child: Text(
-                spec.errorText!,
-                style: TextStyle(fontSize: 12, color: errorColor),
+          ],
+          field,
+          if (hasError) ...<Widget>[
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: ExcludeSemantics(
+                child: Text(
+                  spec.errorText!,
+                  style: TextStyle(fontSize: 12, color: errorColor),
+                ),
               ),
             ),
-          ),
+          ],
         ],
-      ],
-    );
-    // CupertinoTextField has no label/error slot. Attach those semantics here
-    // (matching Flutter's Material InputDecorator, which exposes the error as
-    // a hint) and exclude the visual text from the semantics tree.
-    return Semantics(
-      label: spec.label,
-      hint: hasError ? spec.errorText : null,
-      child: content,
-    );
+      );
+      // CupertinoTextField has no label/error slot. Attach those semantics here
+      // (matching Flutter's Material InputDecorator, which exposes the error as
+      // a hint) and exclude the visual text from the semantics tree.
+      result = Semantics(
+        label: spec.label,
+        hint: hasError ? spec.errorText : null,
+        child: content,
+      );
+    }
+    return options?.build?.call(context, spec, result) ?? result;
   }
 }

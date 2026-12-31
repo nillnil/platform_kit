@@ -1,8 +1,10 @@
-﻿import 'package:platform_kit_core/kit.dart';
+import 'package:platform_kit_core/kit.dart';
 
 import 'capabilities/cupertino_action_sheet_presenter.dart';
 import 'capabilities/cupertino_activity_indicator_builder.dart';
+import 'capabilities/cupertino_app_bar_builder.dart';
 import 'capabilities/cupertino_button_builder.dart';
+import 'capabilities/cupertino_checkbox_builder.dart';
 import 'capabilities/cupertino_dialog_presenter.dart';
 import 'capabilities/cupertino_icon_button_builder.dart';
 import 'capabilities/cupertino_slider_builder.dart';
@@ -25,6 +27,8 @@ class CupertinoKit extends PlatformKit {
           CupertinoActivityIndicatorBuilder(),
           CupertinoDialogPresenter(),
           CupertinoActionSheetPresenter(),
+          CupertinoAppBarBuilder(),
+          CupertinoCheckboxBuilder(),
         ],
       );
 }

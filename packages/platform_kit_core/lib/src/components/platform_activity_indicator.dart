@@ -1,4 +1,4 @@
-﻿import 'package:flutter/widgets.dart';
+import 'package:flutter/widgets.dart';
 
 import '../foundation/platform_types.dart';
 import '../kit/platform_capabilities.dart';
@@ -11,10 +11,12 @@ class PlatformActivityIndicator extends StatelessWidget {
     super.key,
     this.size = PlatformControlSize.medium,
     this.semanticLabel,
+    this.overrides = const <Object>[],
   });
 
   final PlatformControlSize size;
   final String? semanticLabel;
+  final List<Object> overrides;
 
   @override
   Widget build(BuildContext context) {
@@ -26,7 +28,11 @@ class PlatformActivityIndicator extends StatelessWidget {
     }
     return builder.buildActivityIndicator(
       context,
-      PlatformActivityIndicatorSpec(size: size, semanticLabel: semanticLabel),
+      PlatformActivityIndicatorSpec(
+        size: size,
+        semanticLabel: semanticLabel,
+        overrides: overrides,
+      ),
     );
   }
 }

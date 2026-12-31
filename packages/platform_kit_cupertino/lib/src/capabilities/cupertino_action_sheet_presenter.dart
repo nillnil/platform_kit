@@ -1,6 +1,8 @@
 import 'package:flutter/cupertino.dart';
 import 'package:platform_kit_core/kit.dart';
 
+import '../cupertino_options.dart';
+
 /// Cupertino implementation of [PlatformActionSheetPresenter].
 final class CupertinoActionSheetPresenter
     implements PlatformActionSheetPresenter {
@@ -11,12 +13,18 @@ final class CupertinoActionSheetPresenter
     BuildContext context,
     PlatformActionSheetSpec<T> spec,
   ) {
+    final CupertinoActionSheetOptions<T>? options =
+        findPlatformOptions<CupertinoActionSheetOptions<T>>(spec.overrides);
+    spec = options?.transform?.call(spec) ?? spec;
     if (spec.actions.isEmpty) {
       throw ArgumentError.value(
         spec.actions,
         'actions',
         'showPlatformActionSheet 至少需要一个 PlatformAction',
       );
+    }
+    if (options?.present != null) {
+      return options!.present!(context, spec);
     }
     final List<PlatformAction<T>> cancelActions = spec.actions
         .where(

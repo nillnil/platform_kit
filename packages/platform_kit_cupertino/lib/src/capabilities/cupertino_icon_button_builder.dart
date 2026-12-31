@@ -1,5 +1,7 @@
-﻿import 'package:flutter/cupertino.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:platform_kit_core/kit.dart';
+
+import '../cupertino_options.dart';
 
 /// Cupertino implementation of [PlatformIconButtonBuilder].
 final class CupertinoIconButtonBuilder implements PlatformIconButtonBuilder {
@@ -7,6 +9,9 @@ final class CupertinoIconButtonBuilder implements PlatformIconButtonBuilder {
 
   @override
   Widget buildIconButton(BuildContext context, PlatformIconButtonSpec spec) {
+    final CupertinoIconButtonOptions? options =
+        findPlatformOptions<CupertinoIconButtonOptions>(spec.overrides);
+    spec = options?.transform?.call(spec) ?? spec;
     final CupertinoThemeData theme = CupertinoTheme.of(context);
     final Color primary = theme.primaryColor;
     final bool enabled = spec.onPressed != null && !spec.loading;
@@ -58,7 +63,7 @@ final class CupertinoIconButtonBuilder implements PlatformIconButtonBuilder {
             child: spec.icon,
           );
 
-    return Semantics(
+    final Widget result = Semantics(
       label: spec.label,
       button: true,
       enabled: enabled,
@@ -73,5 +78,6 @@ final class CupertinoIconButtonBuilder implements PlatformIconButtonBuilder {
         child: icon,
       ),
     );
+    return options?.build?.call(context, spec, result) ?? result;
   }
 }

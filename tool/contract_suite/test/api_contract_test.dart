@@ -41,7 +41,15 @@ void main() {
           kit.capability<PlatformActionSheetPresenter>(),
           isA<PlatformActionSheetPresenter>(),
         );
-        expect(kit.capabilities, hasLength(9));
+        expect(
+          kit.capability<PlatformAppBarBuilder>(),
+          isA<PlatformAppBarBuilder>(),
+        );
+        expect(
+          kit.capability<PlatformCheckboxBuilder>(),
+          isA<PlatformCheckboxBuilder>(),
+        );
+        expect(kit.capabilities, hasLength(11));
       }
     });
 
@@ -61,6 +69,57 @@ void main() {
       expect(
         const CupertinoKit().capability<PlatformAppShell>(),
         isA<CupertinoAppShell>(),
+      );
+    });
+
+    test('exports per-kit options that extend the core contracts', () {
+      expect(const MaterialButtonOptions(), isA<PlatformButtonOptions>());
+      expect(
+        const MaterialIconButtonOptions(),
+        isA<PlatformIconButtonOptions>(),
+      );
+      expect(const MaterialTextFieldOptions(), isA<PlatformTextFieldOptions>());
+      expect(const MaterialSwitchOptions(), isA<PlatformSwitchOptions>());
+      expect(const MaterialSliderOptions(), isA<PlatformSliderOptions>());
+      expect(
+        const MaterialActivityIndicatorOptions(),
+        isA<PlatformActivityIndicatorOptions>(),
+      );
+      expect(const MaterialAppBarOptions(), isA<PlatformAppBarOptions>());
+      expect(const MaterialCheckboxOptions(), isA<PlatformCheckboxOptions>());
+      expect(
+        const MaterialDialogOptions<void>(),
+        isA<PlatformDialogOptions<void>>(),
+      );
+      expect(
+        const MaterialActionSheetOptions<void>(),
+        isA<PlatformActionSheetOptions<void>>(),
+      );
+
+      expect(const CupertinoButtonOptions(), isA<PlatformButtonOptions>());
+      expect(
+        const CupertinoIconButtonOptions(),
+        isA<PlatformIconButtonOptions>(),
+      );
+      expect(
+        const CupertinoTextFieldOptions(),
+        isA<PlatformTextFieldOptions>(),
+      );
+      expect(const CupertinoSwitchOptions(), isA<PlatformSwitchOptions>());
+      expect(const CupertinoSliderOptions(), isA<PlatformSliderOptions>());
+      expect(
+        const CupertinoActivityIndicatorOptions(),
+        isA<PlatformActivityIndicatorOptions>(),
+      );
+      expect(const CupertinoAppBarOptions(), isA<PlatformAppBarOptions>());
+      expect(const CupertinoCheckboxOptions(), isA<PlatformCheckboxOptions>());
+      expect(
+        const CupertinoDialogOptions<void>(),
+        isA<PlatformDialogOptions<void>>(),
+      );
+      expect(
+        const CupertinoActionSheetOptions<void>(),
+        isA<PlatformActionSheetOptions<void>>(),
       );
     });
 
@@ -98,6 +157,14 @@ void main() {
         material.capability<PlatformActionSheetPresenter>(),
         isA<MaterialActionSheetPresenter>(),
       );
+      expect(
+        material.capability<PlatformAppBarBuilder>(),
+        isA<MaterialAppBarBuilder>(),
+      );
+      expect(
+        material.capability<PlatformCheckboxBuilder>(),
+        isA<MaterialCheckboxBuilder>(),
+      );
 
       const CupertinoKit cupertino = CupertinoKit();
       expect(
@@ -131,6 +198,14 @@ void main() {
       expect(
         cupertino.capability<PlatformActionSheetPresenter>(),
         isA<CupertinoActionSheetPresenter>(),
+      );
+      expect(
+        cupertino.capability<PlatformAppBarBuilder>(),
+        isA<CupertinoAppBarBuilder>(),
+      );
+      expect(
+        cupertino.capability<PlatformCheckboxBuilder>(),
+        isA<CupertinoCheckboxBuilder>(),
       );
     });
   });

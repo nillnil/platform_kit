@@ -1,5 +1,7 @@
-﻿import 'package:flutter/cupertino.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:platform_kit_core/kit.dart';
+
+import '../cupertino_options.dart';
 
 /// Cupertino implementation of [PlatformDialogPresenter].
 final class CupertinoDialogPresenter implements PlatformDialogPresenter {
@@ -10,12 +12,18 @@ final class CupertinoDialogPresenter implements PlatformDialogPresenter {
     BuildContext context,
     PlatformDialogSpec<T> spec,
   ) {
+    final CupertinoDialogOptions<T>? options =
+        findPlatformOptions<CupertinoDialogOptions<T>>(spec.overrides);
+    spec = options?.transform?.call(spec) ?? spec;
     if (spec.actions.isEmpty) {
       throw ArgumentError.value(
         spec.actions,
         'actions',
         'showPlatformDialog 至少需要一个 PlatformAction',
       );
+    }
+    if (options?.present != null) {
+      return options!.present!(context, spec);
     }
     return showCupertinoDialog<T>(
       context: context,

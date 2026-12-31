@@ -1,6 +1,6 @@
 # App 与 Host 入口
 
-> **状态：** 两个入口与平台解析规则已在 `v0.1.0` 实现，并由共享契约与集成测试覆盖。四个包尚未发布，当前通过仓库的 pub workspace 本地使用。
+> **安装说明：** 四个包尚未发布，当前通过仓库的 pub workspace 本地使用。
 
 ## 两个入口，一套解析规则
 
@@ -12,8 +12,8 @@ PlatformKit 同时提供 `PlatformApp` 与 `PlatformHost`。它们解决的是�
 | 适用场景 | 新应用；或页面不依赖 Material 外壳的存量应用 | 已有 `MaterialApp` 的渐进迁移；需要完全掌控官方 App 参数 |
 | App 级参数 | 共享语义参数 + 原生壳默认值 | 全部由官方 App 原样提供 |
 | 路由形态 | 普通模式或 `.router` 模式 | 宿主自己的 `routes` / `onGenerateRoute` / `routerConfig` |
-| 主题 | 由 kit 的原生壳与原生主题选项负责 | 由宿主官方 App 与原位主题负责 |
-| 第三页要求 | kit 必须提供 `PlatformAppShell` | 不需要 App 壳；有 `PlatformHostWrapper` 时自动调用 |
+| 主题 | kit 原生壳的默认主题；不支持应用级主题参数 | 由宿主官方 App 与原位主题负责 |
+| 前置要求 | kit 必须提供 `PlatformAppShell` | 不需要 App 壳；有 `PlatformHostWrapper` 时自动调用 |
 
 共同点：
 
@@ -93,7 +93,7 @@ PlatformApp（参数 + kits）
 
 ### App 模式的边界
 
-- `PlatformApp` 在 iOS / macOS 上用 `CupertinoApp`。因此页面必须是能在没有 Material 祖先的壳里工作的页面；依赖 `Scaffold`、`Material` 祖先、Material 专属 API 或 Material 本地化的旧页面不能直接搬过去。Android 等 Material 分支的 `MaterialAppShell` 会自动补 `Material` 包装，但这只解决 Material 分支的祖先问题。首批还没有 `PlatformScaffold` 等结构型组件，所以存量应用优先用 `PlatformHost` 做渐进迁移。
+- `PlatformApp` 在 iOS / macOS 上用 `CupertinoApp`。因此页面必须是能在没有 Material 祖先的壳里工作的页面；依赖 `Scaffold`、`Material` 祖先、Material 专属 API 或 Material 本地化的旧页面不能直接搬过去。Android 等 Material 分支的 `MaterialAppShell` 会自动补 `Material` 包装，但这只解决 Material 分支的祖先问题。`PlatformAppBar` 已可用于替代表层 AppBar，但需要与原生页面骨架配合；目前还没有 `PlatformScaffold` 等结构组件，所以带 `Scaffold` 的存量应用优先用 `PlatformHost` 做渐进迁移。
 - `PlatformApp` 不提供应用级主题参数。它调用壳时使用原生壳与原生默认主题；应用级主题选项如何暴露保留为后续设计议题，见[主题、本地化、路由](theme-i18n-routing.md)。
 - 路由交给壳的原生 Navigator / Router，页面转场由原生壳决定。没有 `PlatformPage`、`PlatformRoute` 或页面转场适配层。
 
